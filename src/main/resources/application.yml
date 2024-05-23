@@ -53,8 +53,8 @@ redxun:
   #聚合文档
   swagger:
     enabled: true
-    title: 机电数据收集服务
-    description: 机电数据收集服务接口文档
+    title: 机电数据推送服务
+    description: 机电数据推送服务接口文档
     version: 1.0
     base-package: com.redxun.datacenter.controller
   cache-manager:
