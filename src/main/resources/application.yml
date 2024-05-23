@@ -27,15 +27,15 @@ mybatis:
   mapper-locations: classpath:/mapper/**/*Mapper.xml
 
 xxl-job:
-  enabled: ${job.datacenter:false}
+  enabled: ${job.pushdmp:false}
   mode: nacos
   admin:
     admin-addresses: ${job.center:localhost:7878}
   executor:
-    app-name: datacenter-job #默认为 xxl-job-executor
+    app-name: push-dmp-job #默认为 xxl-job-executor
     address: ${spring.application.name}
     #access-token: #默认为空
-    log-path: logs/datacenter-job #默认为 logs/applogs/xxl-job/jobhandler
+    log-path: logs/push-dmp-job #默认为 logs/applogs/xxl-job/jobhandler
     log-retention-days: 10 #默认为 10
     #ip: #默认为空
     #port: 7678 #默认为 9999
@@ -56,12 +56,12 @@ redxun:
     title: 机电数据推送服务
     description: 机电数据推送服务接口文档
     version: 1.0
-    base-package: com.redxun.datacenter.controller
+    base-package: com.redxun.pushdmp.controller
   cache-manager:
     configs:
       - key: menu
         second: 300
-      - key: datacenter
+      - key: pushdmp
         second: 1800
   #多租户配置
   tenant:
