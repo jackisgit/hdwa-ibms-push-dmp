@@ -27,7 +27,7 @@ mybatis:
   mapper-locations: classpath:/mapper/**/*Mapper.xml
 
 xxl-job:
-  enabled: ${job.pushdmp:false}
+  enabled: true
   mode: nacos
   admin:
     admin-addresses: ${job.center:localhost:7878}

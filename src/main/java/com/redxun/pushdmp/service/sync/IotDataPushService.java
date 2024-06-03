@@ -27,7 +27,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
 import javax.annotation.Resource;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ThreadPoolExecutor;
 
 @Slf4j
@@ -36,19 +39,19 @@ import java.util.concurrent.ThreadPoolExecutor;
 public class IotDataPushService {
 
     @Autowired
-    KafkaProducer kafkaProducer;
+    private KafkaProducer kafkaProducer;
 
     @Autowired
     private DevicePointRelationService devicePointRelationService;
 
     @Autowired
-    ConfigFeignClient configFeignClient;
+    private ConfigFeignClient configFeignClient;
 
     @Autowired
-    DmpFeignClient dmpFeignClient;
+    private DmpFeignClient dmpFeignClient;
 
     @Autowired
-    RedisTemplate redisTemplate;
+    private RedisTemplate redisTemplate;
 
     @Autowired
     private IotDBUtil iotDBUtil;
@@ -56,7 +59,7 @@ public class IotDataPushService {
     @Resource
     private ThreadPoolExecutor dmpThreadPoolExecutor;
 
-    private String groupCode = "WD";
+    private final String groupCode = "WD";
 
     @Value("${data.projectId}")
     private String projectIds;
@@ -69,7 +72,7 @@ public class IotDataPushService {
         Map<String, String> deviceTypeCodeMap = devicePointRelationService.deviceTypeCodeMap();
         //获取项目id
         Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
-        projectMap.forEach((projectId, wdProjectid) -> {
+        projectMap.forEach((projectId, wdProjectId) -> {
             dmpThreadPoolExecutor.execute(() -> {
                 long l = System.currentTimeMillis();
                 if (!projectIds.contains(projectId)) {
@@ -84,16 +87,16 @@ public class IotDataPushService {
 //                    }
 
                     //冷站系统
-                    sendXt(projectId, wdProjectid, "ACCC", "冷站系统", "CCS", objectDataMap);
+                    sendXt(projectId, wdProjectId, "ACCC", "冷站系统", "CCS", objectDataMap);
                     //热源系统
-                    sendXt(projectId, wdProjectid, "ACCH", "热源系统", "HSGC", objectDataMap);
+                    sendXt(projectId, wdProjectId, "ACCH", "热源系统", "HSGC", objectDataMap);
 
                     //获取冷源下所有设备
                     List<ObjectInfoDTO> deviceList = this.queryEquipByClassCode(groupCode, projectId, "ACCC");
                     log.info("广场：{},获取LY设备数据：{}", projectId, JSONObject.toJSONString(deviceList));
 
                     for (ObjectInfoDTO infoDTO : deviceList) {
-                        BigDataDevice bigDataDevice = perfectBaseData(infoDTO, projectId, wdProjectid, deviceTypeCodeMap, null);
+                        BigDataDevice bigDataDevice = perfectBaseData(infoDTO, projectId, wdProjectId, deviceTypeCodeMap, null);
                         if (bigDataDevice == null) {
                             continue;
                         }
