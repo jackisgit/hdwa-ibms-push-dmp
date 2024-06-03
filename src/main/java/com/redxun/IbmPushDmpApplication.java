@@ -13,6 +13,7 @@ import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.cloud.stream.annotation.EnableBinding;
 import org.springframework.context.annotation.Bean;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 /**
@@ -25,12 +26,13 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @EnableFeignInterceptor
 @EnableFeignClients
 @SpringBootApplication
+@EnableScheduling
 //@ComponentScan(basePackages = {"com.hdwa.*", "com.redxun.*"})
 @EnableBinding({LogOutput.class, ErrLogOutput.class, MsgOutput.class})
-public class IbmsDataPushDmpApplication {
+public class IbmPushDmpApplication {
     public static void main(String[] args) {
         System.setProperty("nacos.logging.default.config.enabled","false");
-        SpringApplication springApplication = new SpringApplication(IbmsDataPushDmpApplication.class);
+        SpringApplication springApplication = new SpringApplication(IbmPushDmpApplication.class);
         //启动完成后执行授权接口监听器。
         springApplication.run(args);
     }
