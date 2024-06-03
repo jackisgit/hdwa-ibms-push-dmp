@@ -32,7 +32,7 @@ xxl-job:
   admin:
     admin-addresses: ${job.center:localhost:7878}
   executor:
-    app-name: alarm-job #默认为 xxl-job-executor
+    app-name: push-dmp-job #默认为 xxl-job-executor
     address: ${spring.application.name}
     #access-token: #默认为空
     log-path: logs/push-dmp-job #默认为 logs/applogs/xxl-job/jobhandler
