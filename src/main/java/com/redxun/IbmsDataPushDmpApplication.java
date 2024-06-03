@@ -29,10 +29,10 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @EnableScheduling
 //@ComponentScan(basePackages = {"com.hdwa.*", "com.redxun.*"})
 @EnableBinding({LogOutput.class, ErrLogOutput.class, MsgOutput.class})
-public class IbmPushDmpApplication {
+public class IbmsDataPushDmpApplication {
     public static void main(String[] args) {
         System.setProperty("nacos.logging.default.config.enabled","false");
-        SpringApplication springApplication = new SpringApplication(IbmPushDmpApplication.class);
+        SpringApplication springApplication = new SpringApplication(IbmsDataPushDmpApplication.class);
         //启动完成后执行授权接口监听器。
         springApplication.run(args);
     }
