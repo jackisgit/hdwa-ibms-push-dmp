@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class JobTest extends IJobHandler {
 
-    @XxlJob("jobTestaabbcc")
+    @XxlJob("jobTestaabbccdd")
     @Override
     public void execute() {
         log.info("定时任务执行：任务测试");
