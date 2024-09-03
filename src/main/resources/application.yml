@@ -27,10 +27,10 @@ mybatis:
   mapper-locations: classpath:/mapper/**/*Mapper.xml
 
 xxl-job:
-  enabled: ${job.pushdmp:false}
+  enabled: true
   mode: nacos
   admin:
-    admin-addresses: ${job.center:localhost:7878}
+    admin-addresses: http://10.199.208.69:30016/job
   executor:
     app-name: push-dmp-job #默认为 xxl-job-executor
     address: ${spring.application.name}
