@@ -22,7 +22,6 @@ public class IotDataPushJobSyncLy extends IJobHandler {
 
     @XxlJob("syncLy")
     @Override
-    @Scheduled(cron = "0 */1 * * * ?")
     public void execute() throws Exception {
         log.info("定时任务执行：冷源数据推送DMP");
         iotDataPushService.syncLy();

@@ -22,7 +22,6 @@ public class IotDataPushJobSyncXt extends IJobHandler {
 
     @XxlJob("syncXt")
     @Override
-    @Scheduled(cron = "0 */5 * * * ?")
     public void execute() throws Exception {
         log.info("定时任务执行：系统数据推送DMP");
         iotDataPushService.syncXt();

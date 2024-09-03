@@ -26,7 +26,6 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @EnableFeignInterceptor
 @EnableFeignClients
 @SpringBootApplication
-@EnableScheduling
 //@ComponentScan(basePackages = {"com.hdwa.*", "com.redxun.*"})
 @EnableBinding({LogOutput.class, ErrLogOutput.class, MsgOutput.class})
 public class IbmsDataPushDmpApplication {

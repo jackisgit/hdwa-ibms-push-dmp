@@ -22,7 +22,6 @@ public class IotDataPushJobSyncZm extends IJobHandler {
 
     @XxlJob("syncZm")
     @Override
-    @Scheduled(cron = "0 */5 * * * ?")
     public void execute() throws Exception {
         log.info("定时任务执行：照明数据推送DMP");
         iotDataPushService.syncZm();

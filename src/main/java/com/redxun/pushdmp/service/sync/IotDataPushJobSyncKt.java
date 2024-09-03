@@ -22,7 +22,6 @@ public class IotDataPushJobSyncKt extends IJobHandler {
 
     @XxlJob("syncKt")
     @Override
-    @Scheduled(cron = "0 */5 * * * ?")
     public void execute() {
         log.info("定时任务执行：暖通空调数据推送DMP");
         iotDataPushService.syncKt();
