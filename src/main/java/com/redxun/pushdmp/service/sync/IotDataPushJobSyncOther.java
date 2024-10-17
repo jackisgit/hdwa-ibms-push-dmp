@@ -4,7 +4,6 @@ import com.xxl.job.core.handler.IJobHandler;
 import com.xxl.job.core.handler.annotation.XxlJob;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 
@@ -22,7 +21,7 @@ public class IotDataPushJobSyncOther extends IJobHandler {
 
     @XxlJob("syncOther")
     @Override
-    public void execute() throws Exception {
+    public void execute() {
         log.info("定时任务执行：其他数据推送DMP");
         iotDataPushService.syncOther();
     }
