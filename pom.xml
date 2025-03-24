@@ -4,23 +4,23 @@
     <parent>
         <groupId>com.redxun</groupId>
         <artifactId>jpaas-ibms</artifactId>
-        <version>6.7.0-SNAPSHOT</version>
+        <version>6.7.1-SNAPSHOT</version>
     </parent>
 
     <packaging>jar</packaging>
-    <artifactId>hdwa-ibms-push-dmp</artifactId>
-    <version>6.7.0-SNAPSHOT</version>
+    <artifactId>hdwa-ibms-push</artifactId>
+    <version>6.7.1-SNAPSHOT</version>
     <description>数据推送服务</description>
-    <name>hdwa-ibms-push-dmp</name>
+    <name>hdwa-ibms-push</name>
 
     <properties>
-        <revision>6.7.0-SNAPSHOT</revision>
+        <revision>6.7.1-SNAPSHOT</revision>
         <!--依赖输出目录-->
-        <output.dependence.file.path>../release/lib/</output.dependence.file.path>
+        <output.dependence.file.path>./release/lib/</output.dependence.file.path>
         <!--jar输出目录-->
-        <output.jar.file.path>../release/fastjar/</output.jar.file.path>
+        <output.jar.file.path>./release/fastjar/</output.jar.file.path>
         <!--配置文件输出目录-->
-        <output.resource.file.path>../release/conf/jpaas/user/</output.resource.file.path>
+        <output.resource.file.path>./release/conf/jpaas/user/</output.resource.file.path>
         <iotdb.version>1.1.1</iotdb.version>
         <mqttv3.version>1.2.5</mqttv3.version>
     </properties>
@@ -31,13 +31,18 @@
         <dependency>
             <groupId>com.hdwa</groupId>
             <artifactId>hdwa-core-common</artifactId>
-            <version>1.0.0</version>
+            <version>1.2.0</version>
         </dependency>
         <!-- 公共实体类模块 -->
         <dependency>
             <groupId>com.redxun</groupId>
             <artifactId>jpaas-common-cloud</artifactId>
             <!--//获取用户主岗位-代码冲突测试-->
+        </dependency>
+        <dependency>
+            <groupId>org.influxdb</groupId>
+            <artifactId>influxdb-java</artifactId>
+            <version>2.21</version>
         </dependency>
         <dependency>
             <groupId>com.redxun</groupId>
@@ -262,7 +267,7 @@
                             <!--一定要找对目录，否则jar找不到依赖lib，前边加../是因为jar在bin下，而bin与lib是平级目录-->
                             <classpathPrefix>../lib</classpathPrefix>
                             <!--指定jar启动入口类 -->
-                            <mainClass>com.redxun.IbmsDataPushDmpApplication</mainClass>
+                            <mainClass>com.redxun.PushDmpApplication</mainClass>
                         </manifest>
                         <manifestEntries>
                             <!-- 假如这个项目可能要引入一些外部资源，但是你打包的时候并不想把 这些资源文件打进包里面，这个时候你必须在

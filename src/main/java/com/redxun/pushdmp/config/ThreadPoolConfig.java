@@ -1,6 +1,5 @@
 package com.redxun.pushdmp.config;
 
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
@@ -11,18 +10,42 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * 线程池配置类
- *
- * @author chenxin
- * @since 2023-06-16
  */
 @Configuration
 @EnableAsync
-@Slf4j
 public class ThreadPoolConfig {
+
 
     @Bean(name = "dmpThreadPoolExecutor")
     public ThreadPoolExecutor threadPoolExecutor() {
-        return new ThreadPoolExecutor(16, 120, 2L,
+        return new ThreadPoolExecutor(4, 8, 60L,
+                TimeUnit.SECONDS, new ArrayBlockingQueue<>(1000), new ThreadPoolExecutor.CallerRunsPolicy());
+    }
+
+
+    @Bean(name = "pushDmpThreadPoolExecutorKt")
+    public ThreadPoolExecutor pushDmpThreadPoolExecutorKt() {
+        return new ThreadPoolExecutor(30, 60, 350L,
+                TimeUnit.SECONDS, new ArrayBlockingQueue<>(80000), new ThreadPoolExecutor.CallerRunsPolicy());
+    }
+
+
+    @Bean(name = "pushDmpThreadPoolExecutorLy")
+    public ThreadPoolExecutor pushDmpThreadPoolExecutorLy() {
+        return new ThreadPoolExecutor(30, 60, 350L,
+                TimeUnit.SECONDS, new ArrayBlockingQueue<>(80000), new ThreadPoolExecutor.CallerRunsPolicy());
+    }
+
+
+    @Bean(name = "pushDmpThreadPoolExecutorZm")
+    public ThreadPoolExecutor pushDmpThreadPoolExecutorZm() {
+        return new ThreadPoolExecutor(40, 80, 350L,
+                TimeUnit.SECONDS, new ArrayBlockingQueue<>(80000), new ThreadPoolExecutor.CallerRunsPolicy());
+    }
+
+    @Bean(name = "pushDmpThreadPoolExecutorOther")
+    public ThreadPoolExecutor pushDmpThreadPoolExecutorOther() {
+        return new ThreadPoolExecutor(40, 80, 350L,
                 TimeUnit.SECONDS, new ArrayBlockingQueue<>(80000), new ThreadPoolExecutor.CallerRunsPolicy());
     }
 

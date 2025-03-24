@@ -1,5 +1,6 @@
 package com.redxun.pushdmp.service.impl;
 
+import com.alibaba.fastjson.JSONArray;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.redxun.pushdmp.entity.DevicePointContainer;
@@ -13,25 +14,34 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.*;
+
 @Slf4j
 @Service
 public class DevicePointRelationServiceImpl extends ServiceImpl<DevicePointRelationMapper, DevicePointRelation> implements DevicePointRelationService {
 
     @Resource
-    RedisTemplate<String, List<DevicePointRelation>> redisTemplate;
+    RedisTemplate<String, String> redisTemplate;
 
     @Override
     public synchronized List<DevicePointRelation> selectList() {
         if (DevicePointContainer.devicePointList.size() < 1) {
             DevicePointContainer.devicePointList = baseMapper.selectList(new QueryWrapper<>());
-            //打印devicePointList
-            DevicePointContainer.devicePointList.forEach(devicePointRelation -> {
-                log.info(devicePointRelation.getLogicalGroupingId() + "--" + devicePointRelation.getPointCodeXk() + "---" + devicePointRelation.getPointCodeHy());
-            });
-            redisTemplate.opsForValue().set("DEVICE_POINT_RELATION", DevicePointContainer.devicePointList);
+            redisTemplate.opsForValue().set("DEVICE_POINT_RELATION", JSONArray.toJSONString(DevicePointContainer.devicePointList));
         }
         return DevicePointContainer.devicePointList;
     }
+
+    /**
+     * 重新加载缓存
+     *
+     * @return
+     */
+    public List<DevicePointRelation> loadDevicePointRelCache() {
+        DevicePointContainer.devicePointList = baseMapper.selectList(new QueryWrapper<>());
+        redisTemplate.opsForValue().set("DEVICE_POINT_RELATION", JSONArray.toJSONString(DevicePointContainer.devicePointList));
+        return DevicePointContainer.devicePointList;
+    }
+
 
     /**
      * 点位编码映射
@@ -40,7 +50,7 @@ public class DevicePointRelationServiceImpl extends ServiceImpl<DevicePointRelat
      */
     @Override
     public Map<String, List<String>> queryPointCodeRelationMap(String deviceCode) {
-        Map<String, List<String>> result = new HashMap<>();
+        Map<String, List<String>> result = new HashMap<>(16);
         if (DevicePointContainer.devicePointList.size() < 1) {
             selectList();
         }
@@ -69,7 +79,7 @@ public class DevicePointRelationServiceImpl extends ServiceImpl<DevicePointRelat
      */
     @Override
     public Map<String, String> queryPointValueMap(String deviceCode) {
-        Map<String, String> result = new HashMap<>();
+        Map<String, String> result = new HashMap<>(16);
         if (DevicePointContainer.devicePointList.size() < 1) {
             selectList();
         }
@@ -89,7 +99,7 @@ public class DevicePointRelationServiceImpl extends ServiceImpl<DevicePointRelat
      * @return
      */
     public Map<String, String> deviceTypeCodeMap() {
-        Map<String, String> result = new HashMap<>();
+        Map<String, String> result = new HashMap<>(16);
         if (DevicePointContainer.devicePointList.size() < 1) {
             selectList();
         }
@@ -99,7 +109,7 @@ public class DevicePointRelationServiceImpl extends ServiceImpl<DevicePointRelat
         return result;
     }
 
-    public synchronized List<DevicePointRelation> getNewList() {
+    public List<DevicePointRelation> getNewList() {
         List<DevicePointRelation> newList = new ArrayList<>();
         newList.addAll(DevicePointContainer.devicePointList);
         return newList;

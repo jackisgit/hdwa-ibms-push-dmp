@@ -26,12 +26,12 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @EnableFeignInterceptor
 @EnableFeignClients
 @SpringBootApplication
-//@ComponentScan(basePackages = {"com.hdwa.*", "com.redxun.*"})
+@EnableScheduling
 @EnableBinding({LogOutput.class, ErrLogOutput.class, MsgOutput.class})
-public class IbmsDataPushDmpApplication {
+public class PushDmpApplication {
     public static void main(String[] args) {
         System.setProperty("nacos.logging.default.config.enabled","false");
-        SpringApplication springApplication = new SpringApplication(IbmsDataPushDmpApplication.class);
+        SpringApplication springApplication = new SpringApplication(PushDmpApplication.class);
         //启动完成后执行授权接口监听器。
         springApplication.run(args);
     }
