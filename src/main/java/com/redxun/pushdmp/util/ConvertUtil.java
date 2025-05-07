@@ -516,8 +516,8 @@ public class ConvertUtil {
      *
      * @param dateStr
      * @param dtFormat 日期格式1  yyyy-MM-dd HH:mm:ss
-     *                  日期格式2  yyyy-MM-dd
-     *                  日期格式3  yyyyMMddHH
+     *                 日期格式2  yyyy-MM-dd
+     *                 日期格式3  yyyyMMddHH
      * @return
      */
     public static long StrFormat2Millis(String dateStr, String dtFormat) {
@@ -543,8 +543,8 @@ public class ConvertUtil {
      *
      * @param dateStr
      * @param dtFormat 日期格式1  yyyy-MM-dd HH:mm:ss
-     *                  日期格式2  yyyy-MM-dd
-     *                  日期格式3  yyyyMMddHH
+     *                 日期格式2  yyyy-MM-dd
+     *                 日期格式3  yyyyMMddHH
      * @return
      */
     public static Date StrFormat2Date(String dateStr, String dtFormat) {
@@ -568,8 +568,8 @@ public class ConvertUtil {
      *
      * @param millis
      * @param dtFormat 日期格式1  yyyy-MM-dd HH:mm:ss
-     *                  日期格式2  yyyyMMdd
-     *                  日期格式3  yyyyMMddHH
+     *                 日期格式2  yyyyMMdd
+     *                 日期格式3  yyyyMMddHH
      * @return
      */
     public static String Millis2FormatStr(long millis, String dtFormat) {
@@ -1182,7 +1182,7 @@ public class ConvertUtil {
      * 获得当前 [给定日期时间 格式] 的字符串
      *
      * @param dtFormat 日期格式1  yyyy-MM-dd HH:mm:ss
-     *                  日期格式2  yyyy-MM-dd
+     *                 日期格式2  yyyy-MM-dd
      * @return 给定日期格式的字符串
      */
     public static String getNowDateTime(String dtFormat) {

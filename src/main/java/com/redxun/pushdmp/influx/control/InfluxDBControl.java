@@ -24,8 +24,8 @@ import java.time.format.DateTimeFormatter;
 
 @Slf4j
 @RestController
-@RequestMapping("/datacenter/influxDB")
-@ClassDefine(title = "", alias = "influxDBControl", path = "/influxDBControl", packages = "datacenter", packageName = "")
+@RequestMapping("/pushdmp/influxDB")
+@ClassDefine(title = "", alias = "influxDBControl", path = "/influxDBControl", packages = "pushdmp", packageName = "")
 public class InfluxDBControl {
 
     @Autowired

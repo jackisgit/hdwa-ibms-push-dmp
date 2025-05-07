@@ -12,8 +12,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/datacenter/influxDBTestPushDmp")
-@ClassDefine(title = "", alias = "influxDBTestPushDmp", path = "/influxDBTestPushDmp", packages = "datacenter", packageName = "")
+@RequestMapping("/pushdmp/influxDBTestPushDmp")
+@ClassDefine(title = "", alias = "influxDBTestPushDmp", path = "/influxDBTestPushDmp", packages = "pushdmp", packageName = "")
 public class InfluxDBTestPushDmpControl {
 
     @Autowired

@@ -58,7 +58,7 @@ public class InfluxDBPushJobSyncZm extends IJobHandler {
     private InfluxDBService influxDBService;
 
     @Autowired
-    private InfluxDBPushService influxDBPushService;
+    private com.redxun.pushdmp.influx.sync.InfluxDBPushService influxDBPushService;
 
     @Value("${spring.kafka.xinke.producer.topics}")
     private String topics;
