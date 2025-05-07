@@ -20,16 +20,16 @@ import java.util.Map;
 @ConfigurationProperties(prefix = "iotdb")
 public class IotdbConfig {
 
-    @Value("${iotdb.userName}")
+    @Value("${iotdb.userName:root}")
     private String username;
 
-    @Value("${iotdb.password}")
+    @Value("${iotdb.password:root}")
     private String password;
 
-    @Value("${iotdb.host}")
+    @Value("${iotdb.host:127.0.0.1}")
     private String ip;
 
-    @Value("${iotdb.maxSize}")
+    @Value("${iotdb.maxSize:1000}")
     private int maxSize;
 
     private static SessionPool sessionPool;
