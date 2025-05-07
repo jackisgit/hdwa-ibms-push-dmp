@@ -10,6 +10,9 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * 线程池配置类
+ *
+ * @author chenxin
+ * @since 2023-06-16
  */
 @Configuration
 @EnableAsync
@@ -25,27 +28,27 @@ public class ThreadPoolConfig {
 
     @Bean(name = "pushDmpThreadPoolExecutorKt")
     public ThreadPoolExecutor pushDmpThreadPoolExecutorKt() {
-        return new ThreadPoolExecutor(30, 60, 350L,
+        return new ThreadPoolExecutor(20, 40, 60L,
                 TimeUnit.SECONDS, new ArrayBlockingQueue<>(80000), new ThreadPoolExecutor.CallerRunsPolicy());
     }
 
 
     @Bean(name = "pushDmpThreadPoolExecutorLy")
     public ThreadPoolExecutor pushDmpThreadPoolExecutorLy() {
-        return new ThreadPoolExecutor(30, 60, 350L,
+        return new ThreadPoolExecutor(30, 60, 60L,
                 TimeUnit.SECONDS, new ArrayBlockingQueue<>(80000), new ThreadPoolExecutor.CallerRunsPolicy());
     }
 
 
     @Bean(name = "pushDmpThreadPoolExecutorZm")
     public ThreadPoolExecutor pushDmpThreadPoolExecutorZm() {
-        return new ThreadPoolExecutor(40, 80, 350L,
+        return new ThreadPoolExecutor(20, 40, 60L,
                 TimeUnit.SECONDS, new ArrayBlockingQueue<>(80000), new ThreadPoolExecutor.CallerRunsPolicy());
     }
 
     @Bean(name = "pushDmpThreadPoolExecutorOther")
     public ThreadPoolExecutor pushDmpThreadPoolExecutorOther() {
-        return new ThreadPoolExecutor(40, 80, 350L,
+        return new ThreadPoolExecutor(20, 40, 120L,
                 TimeUnit.SECONDS, new ArrayBlockingQueue<>(80000), new ThreadPoolExecutor.CallerRunsPolicy());
     }
 
