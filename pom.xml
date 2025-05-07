@@ -8,10 +8,10 @@
     </parent>
 
     <packaging>jar</packaging>
-    <artifactId>hdwa-ibms-push</artifactId>
+    <artifactId>hdwa-ibms-push-dmp</artifactId>
     <version>6.7.1-SNAPSHOT</version>
     <description>数据推送服务</description>
-    <name>hdwa-ibms-push</name>
+    <name>hdwa-ibms-push-dmp</name>
 
     <properties>
         <revision>6.7.1-SNAPSHOT</revision>
