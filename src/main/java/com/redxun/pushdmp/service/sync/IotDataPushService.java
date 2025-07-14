@@ -189,10 +189,12 @@ public class IotDataPushService {
                     List<ObjectInfoDTO> deviceListDdc = this.queryEquipByClassCode(groupCode, projectId, "WEBA");
                     List<ObjectInfoDTO> deviceListHjpz = this.queryEquipByClassCode(groupCode, projectId, "WEIE");
                     List<ObjectInfoDTO> deviceListKtmd = this.queryEquipByClassCode(groupCode, projectId, "HVAC");
+                    List<ObjectInfoDTO> deviceListRy = this.queryEquipByClassCode(groupCode, projectId, "ACCH");
                     deviceListJs.addAll(deviceListPs);
                     deviceListJs.addAll(deviceListDdc);
                     deviceListJs.addAll(deviceListHjpz);
                     deviceListJs.addAll(deviceListKtmd);
+                    deviceListJs.addAll(deviceListRy);
 
                     log.warn("广场:{},获取Kt设备数据:{}", projectId, JSONObject.toJSONString(deviceListJs.stream().map(ObjectInfoDTO::getId).collect(Collectors.toList())));
 
