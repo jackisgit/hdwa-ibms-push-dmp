@@ -58,7 +58,7 @@ public class InfluxDBPushJobSyncZm extends IJobHandler {
     private InfluxDBService influxDBService;
 
     @Autowired
-    private com.redxun.pushdmp.influx.sync.InfluxDBPushService influxDBPushService;
+    private InfluxDBPushService influxDBPushService;
 
     @Value("${spring.kafka.xinke.producer.topics}")
     private String topics;
@@ -142,8 +142,12 @@ public class InfluxDBPushJobSyncZm extends IJobHandler {
                                 throw new RuntimeException(e);
                             }
                             JSONObject jsonObject = JSONObject.parseObject(json, Feature.OrderedField);
-                            //kafkaXinkeProducer.send(topics, jsonObject);
                             kafkaXinkeCloudProducer.send(cloudTopics, jsonObject);
+                            try {
+                                kafkaXinkeProducer.send(topics, jsonObject);
+                            } catch (Exception e) {
+                                log.error("推送DMP syncZm数据到慧云总部平台出现异常：{}", e.getMessage());
+                            }
                             if (finalIsPrint) {
                                 log.warn("推送DMP syncZm数据:{}", jsonObject);
                             }

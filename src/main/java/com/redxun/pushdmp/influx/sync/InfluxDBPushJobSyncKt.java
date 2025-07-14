@@ -115,10 +115,12 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                 List<ObjectInfoDTO> deviceListDdc = influxDBPushService.queryEquipByClassCode(Constant.GROUP_CODE, projectId, "WEBA");
                 List<ObjectInfoDTO> deviceListHjpz = influxDBPushService.queryEquipByClassCode(Constant.GROUP_CODE, projectId, "WEIE");
                 List<ObjectInfoDTO> deviceListKtmd = influxDBPushService.queryEquipByClassCode(Constant.GROUP_CODE, projectId, "HVAC");
+                List<ObjectInfoDTO> deviceListRy = influxDBPushService.queryEquipByClassCode(Constant.GROUP_CODE, projectId, "ACCH");
                 deviceListJs.addAll(deviceListPs);
                 deviceListJs.addAll(deviceListDdc);
                 deviceListJs.addAll(deviceListHjpz);
                 deviceListJs.addAll(deviceListKtmd);
+                deviceListJs.addAll(deviceListRy);
                 if (finalIsPrint) {
                     log.warn("广场:{},获取Kt设备数据:{}", projectId, JSONObject.toJSONString(deviceListJs.stream().map(ObjectInfoDTO::getId).collect(Collectors.toList())));
                 } else {
@@ -149,8 +151,12 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                                 throw new RuntimeException(e);
                             }
                             JSONObject jsonObject = JSONObject.parseObject(json, Feature.OrderedField);
-                            //kafkaXinkeProducer.send(topics, jsonObject);
                             kafkaXinkeCloudProducer.send(cloudTopics, jsonObject);
+                            try {
+                                kafkaXinkeProducer.send(topics, jsonObject);
+                            } catch (Exception e) {
+                                log.error("推送DMP syncKt数据到慧云总部平台出现异常：{}", e.getMessage());
+                            }
                             if (finalIsPrint) {
                                 log.warn("推送DMP syncKt数据:{}", jsonObject);
                             }
