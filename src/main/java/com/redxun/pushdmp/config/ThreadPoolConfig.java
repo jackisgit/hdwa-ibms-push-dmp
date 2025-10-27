@@ -28,27 +28,27 @@ public class ThreadPoolConfig {
 
     @Bean(name = "pushDmpThreadPoolExecutorKt")
     public ThreadPoolExecutor pushDmpThreadPoolExecutorKt() {
-        return new ThreadPoolExecutor(2, 4, 30L,
+        return new ThreadPoolExecutor(2, 4, 60L,
                 TimeUnit.SECONDS, new ArrayBlockingQueue<>(40000), new ThreadPoolExecutor.CallerRunsPolicy());
     }
 
 
     @Bean(name = "pushDmpThreadPoolExecutorLy")
     public ThreadPoolExecutor pushDmpThreadPoolExecutorLy() {
-        return new ThreadPoolExecutor(2, 4, 30L,
+        return new ThreadPoolExecutor(2, 4, 60L,
                 TimeUnit.SECONDS, new ArrayBlockingQueue<>(40000), new ThreadPoolExecutor.CallerRunsPolicy());
     }
 
 
     @Bean(name = "pushDmpThreadPoolExecutorZm")
     public ThreadPoolExecutor pushDmpThreadPoolExecutorZm() {
-        return new ThreadPoolExecutor(4, 4, 120L,
+        return new ThreadPoolExecutor(4, 4, 300L,
                 TimeUnit.SECONDS, new ArrayBlockingQueue<>(40000), new ThreadPoolExecutor.CallerRunsPolicy());
     }
 
     @Bean(name = "pushDmpThreadPoolExecutorOther")
     public ThreadPoolExecutor pushDmpThreadPoolExecutorOther() {
-        return new ThreadPoolExecutor(4, 4, 120L,
+        return new ThreadPoolExecutor(4, 4, 300L,
                 TimeUnit.SECONDS, new ArrayBlockingQueue<>(40000), new ThreadPoolExecutor.CallerRunsPolicy());
     }
 
