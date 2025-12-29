@@ -101,8 +101,10 @@ public class InfluxDBPushJobSyncXt extends IJobHandler {
                 dmpThreadPoolExecutor.execute(() -> {
                     long startTime = System.currentTimeMillis();
                     log.warn("------------------广场:{},Xt数据上传--------------------", projectId);
+                    //排水系统
+                    sendXt(projectId, wdProjectid, "WSST", "慧云排水水系统", "HYWSD");
                     //给水系统
-                    sendXt(projectId, wdProjectid, "WSDW", "慧云给排水系统", "HYWSD");
+                    sendXt(projectId, wdProjectid, "WSDW", "慧云给水系统", "HYWSD");
                     //客流
                     sendXt(projectId, wdProjectid, "WEPM", "慧云客流统计系统", "HYPFS");
                     //公共照明
@@ -111,6 +113,8 @@ public class InfluxDBPushJobSyncXt extends IJobHandler {
                     sendXt(projectId, wdProjectid, "SEYJ", "慧云夜景照明系统", "HYNL");
                     //暖通空调
                     sendXt(projectId, wdProjectid, "HVAC", "慧云暖通空调系统", "HYHVAC");
+                    //环境品质
+                    sendXt(projectId, wdProjectid, "WEIE", "环境品质系统", "HYHVAC");
                     //电梯
                     sendXt(projectId, wdProjectid, "SEEL", "慧云电HVAC梯运行系统", "HYELEV");
                     //视频监控
