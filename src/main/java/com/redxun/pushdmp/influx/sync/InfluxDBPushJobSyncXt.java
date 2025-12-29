@@ -145,24 +145,9 @@ public class InfluxDBPushJobSyncXt extends IJobHandler {
      * @param deviceType 信科子系统编码
      */
     public void sendXt(String projectId, String wdProjectId, String deviceCode, String msg, String deviceType) {
-        // 查询是否打印日志
-        boolean isPrint = false;
-       /* try {
-            String value = redisTemplateString.opsForValue().get("pushDmpData-Ly");
-            if (StringUtils.isNotBlank(value)) {
-                isPrint = "true".equals(value);
-            }
-        } catch (Exception e) {
-            log.error("查询日志打印状态失败", e);
-        }*/
-        boolean finalIsPrint = isPrint;
         try {
             List<ObjectInfoDTO> objectInfoDTOList = influxDBPushService.querySubSystemList(Constant.GROUP_CODE, projectId, deviceCode);
-            if (finalIsPrint) {
-                log.warn("广场:{},获取Xt设备数据:{}", projectId, JSONObject.toJSONString(objectInfoDTOList.stream().map(ObjectInfoDTO::getId).collect(Collectors.toList())));
-            } else {
-                log.warn("广场:{},获取Xt设备数据:{}-{}", projectId, objectInfoDTOList.size(), msg);
-            }
+            log.warn("广场:{},获取Xt设备数据:{}-{}", projectId, objectInfoDTOList.size(), msg);
 
             for (ObjectInfoDTO infoDTO : objectInfoDTOList) {
                 BigDataDevice bigDataDevice = influxDBPushService.perfectBaseData(infoDTO, projectId, wdProjectId, null, deviceType);
