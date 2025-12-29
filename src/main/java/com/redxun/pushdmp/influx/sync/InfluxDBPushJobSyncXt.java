@@ -102,7 +102,7 @@ public class InfluxDBPushJobSyncXt extends IJobHandler {
                     long startTime = System.currentTimeMillis();
                     log.warn("------------------广场:{},Xt数据上传--------------------", projectId);
                     //排水系统
-                    sendXt(projectId, wdProjectid, "WSST", "慧云排水水系统", "HYWSD");
+                    sendXt(projectId, wdProjectid, "WSST", "慧云排水系统", "HYWSD");
                     //给水系统
                     sendXt(projectId, wdProjectid, "WSDW", "慧云给水系统", "HYWSD");
                     //客流
@@ -161,7 +161,7 @@ public class InfluxDBPushJobSyncXt extends IJobHandler {
             if (finalIsPrint) {
                 log.warn("广场:{},获取Xt设备数据:{}", projectId, JSONObject.toJSONString(objectInfoDTOList.stream().map(ObjectInfoDTO::getId).collect(Collectors.toList())));
             } else {
-                log.warn("广场:{},获取Xt设备数据:{}", projectId, objectInfoDTOList.size());
+                log.warn("广场:{},获取Xt设备数据:{}-{}", projectId, objectInfoDTOList.size(), msg);
             }
 
             for (ObjectInfoDTO infoDTO : objectInfoDTOList) {
@@ -184,9 +184,7 @@ public class InfluxDBPushJobSyncXt extends IJobHandler {
                         JSONObject jsonObject = JSONObject.parseObject(json, Feature.OrderedField);
                         //kafkaXinkeProducer.send(topics, jsonObject);
                         kafkaXinkeCloudProducer.send(cloudTopics, jsonObject);
-                        if (finalIsPrint) {
-                            log.warn("推送DMP XT{}数据: {}", msg, JSONObject.parseObject(json, Feature.OrderedField));
-                        }
+                        log.warn("推送DMP XT{}数据: {}", msg, JSONObject.parseObject(json, Feature.OrderedField));
                     }
                 } else {
                     log.warn("广场:{},influxDB数据为空-Xt设备:{}", projectId, infoDTO.getId());
