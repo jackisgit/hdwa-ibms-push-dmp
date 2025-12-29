@@ -116,7 +116,7 @@ public class InfluxDBPushJobSyncXt extends IJobHandler {
                     //环境品质
                     sendXt(projectId, wdProjectid, "WEIE", "环境品质系统", "HYHVAC");
                     //电梯
-                    sendXt(projectId, wdProjectid, "SEEL", "慧云电HVAC梯运行系统", "HYELEV");
+                    sendXt(projectId, wdProjectid, "SEEL", "慧云电梯运行系统", "HYELEV");
                     //视频监控
                     sendXt(projectId, wdProjectid, "SPVS", "慧云视频监控系统", "HYVS");
                     //停车
