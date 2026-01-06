@@ -128,13 +128,18 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                 }
 
                 deviceListJs.forEach(infoDTO -> pushDmpThreadPoolExecutorKt.execute(() -> {
+                    double l1 = System.currentTimeMillis();
+                    log.warn("调试广场:{}，设备id:{}，进入线程:{}", projectId,infoDTO.getId(),System.currentTimeMillis());
                     // 推送数据的逻辑
+                    double l2 = System.currentTimeMillis();
                     BigDataDevice bigDataDevice = influxDBPushService.perfectBaseData(infoDTO, projectId, wdProjectid, deviceTypeCodeMap, null);
+                    log.warn("调试广场:{}，设备id:{}，完善基础数据耗时:{}", projectId,infoDTO.getId(),(System.currentTimeMillis() - l2) / 1000.0);
                     if (bigDataDevice == null) {
                         log.warn("广场:{},设备类型不存在-Kt对象:{}", projectId, infoDTO.getClassCode() + "-" + infoDTO.getId());
                         return;
                     }
                     //查询influxDB数据
+                    double l3 = System.currentTimeMillis();
                     InfluxDBQueryParam param = new InfluxDBQueryParam();
                     param.setProjectId(projectId);
                     param.setObjectId(infoDTO.getId());
@@ -152,7 +157,10 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                             }
                             JSONObject jsonObject = JSONObject.parseObject(json, Feature.OrderedField);
                             //kafkaXinkeProducer.send(topics, jsonObject);
+                            log.warn("调试广场:{}，设备id:{}，拼接dmp数据耗时:{}", projectId,infoDTO.getId(),(System.currentTimeMillis() - l3) / 1000.0);
+                            double l4 = System.currentTimeMillis();
                             kafkaXinkeCloudProducer.send(cloudTopics, jsonObject);
+                            log.warn("调试广场:{}，设备id:{}，推送dmp数据耗时:{}", projectId,infoDTO.getId(),(System.currentTimeMillis() - l4) / 1000.0);
                             if (finalIsPrint) {
                                 log.warn("推送DMP syncKt数据:{}", jsonObject);
                             }
@@ -160,6 +168,8 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                     } else {
                         log.warn("广场:{},influxDB数据为空-Kt对象:{}", projectId, infoDTO.getId());
                     }
+
+                    log.warn("调试广场:{}，设备id:{}，总耗时:{}", projectId,infoDTO.getId(),(System.currentTimeMillis() - l1) / 1000.0);
                 }));
                 //统计日志
                 double durationSeconds = (System.currentTimeMillis() - l) / 1000.0;
