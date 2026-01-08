@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.redxun.core.feign.ConfigFeignClient;
 import com.redxun.core.kafka.KafkaXinkeCloudProducer;
 import com.redxun.core.kafka.KafkaXinkeProducer;
+import com.redxun.core.util.redis.RedisLock;
 import com.redxun.pushdmp.dto.ObjectInfoDTO;
 import com.redxun.pushdmp.entity.BigDataDevice;
 import com.redxun.pushdmp.influx.config.Constant;
@@ -77,6 +78,12 @@ public class InfluxDBPushJobSyncZm extends IJobHandler {
     @Override
     public void execute() throws Exception {
         log.warn("influxDB-定时任务执行：照明数据推送DMP");
+
+        String key = "jd_job_influxDBSyncZm";
+        if (!RedisLock.lock(key, 60 * 4)) {
+            log.warn("influxDB-定时任务执行：照明数据推送DMP-重复调度本次抛弃");
+            return;
+        }
         syncZm();
     }
 

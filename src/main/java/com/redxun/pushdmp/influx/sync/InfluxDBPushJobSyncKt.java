@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.redxun.core.feign.ConfigFeignClient;
 import com.redxun.core.kafka.KafkaXinkeCloudProducer;
 import com.redxun.core.kafka.KafkaXinkeProducer;
+import com.redxun.core.util.redis.RedisLock;
 import com.redxun.pushdmp.dto.ObjectInfoDTO;
 import com.redxun.pushdmp.entity.BigDataDevice;
 import com.redxun.pushdmp.influx.config.Constant;
@@ -78,6 +79,13 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
     @Override
     public void execute() {
         log.warn("influxDB-定时任务执行：暖通空调数据推送DMP");
+
+        String key = "jd_job_influxDBSyncKt";
+        if (!RedisLock.lock(key, 60 * 4)) {
+            log.warn("influxDB-定时任务执行：暖通空调数据推送DMP-重复调度本次抛弃");
+            return;
+        }
+
         syncKt();
     }
 
@@ -129,11 +137,11 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
 
                 deviceListJs.forEach(infoDTO -> pushDmpThreadPoolExecutorKt.execute(() -> {
                     double l1 = System.currentTimeMillis();
-                    log.warn("调试广场:{}，设备id:{}，进入线程:{}", projectId,infoDTO.getId(),System.currentTimeMillis());
+                    log.warn("调试广场:{}，设备id:{}，进入线程:{}", projectId, infoDTO.getId(), System.currentTimeMillis());
                     // 推送数据的逻辑
                     double l2 = System.currentTimeMillis();
                     BigDataDevice bigDataDevice = influxDBPushService.perfectBaseData(infoDTO, projectId, wdProjectid, deviceTypeCodeMap, null);
-                    log.warn("调试广场:{}，设备id:{}，完善基础数据耗时:{}", projectId,infoDTO.getId(),(System.currentTimeMillis() - l2) / 1000.0);
+                    log.warn("调试广场:{}，设备id:{}，完善基础数据耗时:{}", projectId, infoDTO.getId(), (System.currentTimeMillis() - l2) / 1000.0);
                     if (bigDataDevice == null) {
                         log.warn("广场:{},设备类型不存在-Kt对象:{}", projectId, infoDTO.getClassCode() + "-" + infoDTO.getId());
                         return;
@@ -157,10 +165,10 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                             }
                             JSONObject jsonObject = JSONObject.parseObject(json, Feature.OrderedField);
                             //kafkaXinkeProducer.send(topics, jsonObject);
-                            log.warn("调试广场:{}，设备id:{}，拼接dmp数据耗时:{}", projectId,infoDTO.getId(),(System.currentTimeMillis() - l3) / 1000.0);
+                            log.warn("调试广场:{}，设备id:{}，拼接dmp数据耗时:{}", projectId, infoDTO.getId(), (System.currentTimeMillis() - l3) / 1000.0);
                             double l4 = System.currentTimeMillis();
                             kafkaXinkeCloudProducer.send(cloudTopics, jsonObject);
-                            log.warn("调试广场:{}，设备id:{}，推送dmp数据耗时:{}", projectId,infoDTO.getId(),(System.currentTimeMillis() - l4) / 1000.0);
+                            log.warn("调试广场:{}，设备id:{}，推送dmp数据耗时:{}", projectId, infoDTO.getId(), (System.currentTimeMillis() - l4) / 1000.0);
                             if (finalIsPrint) {
                                 log.warn("推送DMP syncKt数据:{}", jsonObject);
                             }
@@ -169,7 +177,7 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                         log.warn("广场:{},influxDB数据为空-Kt对象:{}", projectId, infoDTO.getId());
                     }
 
-                    log.warn("调试广场:{}，设备id:{}，总耗时:{}", projectId,infoDTO.getId(),(System.currentTimeMillis() - l1) / 1000.0);
+                    log.warn("调试广场:{}，设备id:{}，总耗时:{}", projectId, infoDTO.getId(), (System.currentTimeMillis() - l1) / 1000.0);
                 }));
                 //统计日志
                 double durationSeconds = (System.currentTimeMillis() - l) / 1000.0;

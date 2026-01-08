@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.redxun.core.feign.ConfigFeignClient;
 import com.redxun.core.kafka.KafkaXinkeCloudProducer;
 import com.redxun.core.kafka.KafkaXinkeProducer;
+import com.redxun.core.util.redis.RedisLock;
 import com.redxun.pushdmp.dto.ObjectInfoDTO;
 import com.redxun.pushdmp.entity.BigDataDevice;
 import com.redxun.pushdmp.influx.config.Constant;
@@ -23,7 +24,6 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadPoolExecutor;
-import java.util.stream.Collectors;
 
 
 /**
@@ -71,6 +71,13 @@ public class InfluxDBPushJobSyncXt extends IJobHandler {
     @Override
     public void execute() throws Exception {
         log.warn("influxDB-定时任务执行：系统数据推送DMP");
+
+        String key = "jd_job_influxDBSyncXt";
+        if (!RedisLock.lock(key, 60 * 4)) {
+            log.warn("influxDB-定时任务执行：系统数据推送DMP-重复调度本次抛弃");
+            return;
+        }
+
         syncXt();
     }
 

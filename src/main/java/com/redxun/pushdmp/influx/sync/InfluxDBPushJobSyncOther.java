@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.redxun.core.feign.ConfigFeignClient;
 import com.redxun.core.kafka.KafkaXinkeCloudProducer;
 import com.redxun.core.kafka.KafkaXinkeProducer;
+import com.redxun.core.util.redis.RedisLock;
 import com.redxun.pushdmp.dto.ObjectInfoDTO;
 import com.redxun.pushdmp.entity.BigDataDevice;
 import com.redxun.pushdmp.influx.config.Constant;
@@ -80,6 +81,12 @@ public class InfluxDBPushJobSyncOther extends IJobHandler {
     @Override
     public void execute() throws Exception {
         log.info("influxDB-定时任务执行：其他数据推送DMP");
+
+        String key = "jd_job_influxDBSyncOther";
+        if (!RedisLock.lock(key, 60 * 10)) {
+            log.warn("influxDB-定时任务执行：其他数据推送DMP-重复调度本次抛弃");
+            return;
+        }
         syncOther();
     }
 
