@@ -147,13 +147,15 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                         return;
                     }
                     //查询influxDB数据
-                    double l3 = System.currentTimeMillis();
+                    double l22 = System.currentTimeMillis();
                     InfluxDBQueryParam param = new InfluxDBQueryParam();
                     param.setProjectId(projectId);
                     param.setObjectId(infoDTO.getId());
                     List<Map<String, String>> influxData = influxDBService.queryPushDmpData(param);
+                    log.warn("调试广场:{}，设备id:{}，查询influxDB数据耗时:{}", projectId, infoDTO.getId(), (System.currentTimeMillis() - l22) / 1000.0);
 
                     if (influxData != null && influxData.size() > 0) {
+                        double l3 = System.currentTimeMillis();
                         JSONObject jsonData = influxDBPushService.getDmpData(projectId, infoDTO, null, influxData.get(0));
                         if (jsonData != null && jsonData.size() > 0) {
                             bigDataDevice.setData(jsonData);
