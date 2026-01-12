@@ -182,8 +182,8 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                     log.warn("调试广场:{}，设备id:{}，总耗时:{}", projectId, infoDTO.getId(), (System.currentTimeMillis() - l1));
                 }));
                 //统计日志
-                double durationSeconds = (System.currentTimeMillis() - l) / 1000.0;
-                log.warn("+++++++++++++++++++广场:{},Kt数据上传耗时:{}秒,查询到对象总数:{}+++++++++++++++++++", projectId, durationSeconds, deviceListJs.size());
+                double durationSeconds = (System.currentTimeMillis() - l);
+                log.warn("+++++++++++++++++++广场:{},Kt数据上传耗时:{}毫秒,查询到对象总数:{}+++++++++++++++++++", projectId, durationSeconds, deviceListJs.size());
             } catch (Exception e) {
                 log.error("广场:{},Kt数据上传异常", projectId, e);
             }

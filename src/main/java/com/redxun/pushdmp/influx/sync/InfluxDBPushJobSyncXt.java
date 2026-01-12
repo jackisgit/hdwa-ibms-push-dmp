@@ -136,7 +136,7 @@ public class InfluxDBPushJobSyncXt extends IJobHandler {
                     sendXt(projectId, wdProjectid, "SETD", "慧云变配电监测系统", "HYETD");
                     //能源
                     sendXt(projectId, wdProjectid, "WEEM", "慧云能源管理系统", "HYEM");
-                    log.warn("+++++++++++++++++++广场:{},Xt数据上传耗时:{}秒+++++++++++++++++++", projectId, (System.currentTimeMillis() - startTime) / 1000.0);
+                    log.warn("+++++++++++++++++++广场:{},Xt数据上传耗时:{}毫秒+++++++++++++++++++", projectId, (System.currentTimeMillis() - startTime));
                 });
             } catch (Exception e) {
                 log.error("广场:{},Xt数据上传异常", projectId, e);

@@ -168,8 +168,8 @@ public class InfluxDBPushJobSyncLy extends IJobHandler {
                     }
                 }));
 
-                double durationSeconds = (System.currentTimeMillis() - l) / 1000.0;
-                log.warn("+++++++++++++++++++广场:{},Ly数据上传耗时:{}秒,查询到对象总数:{}+++++++++++++++++++", projectId, durationSeconds, deviceList.size());
+                double durationSeconds = (System.currentTimeMillis() - l);
+                log.warn("+++++++++++++++++++广场:{},Ly数据上传耗时:{}毫秒,查询到对象总数:{}+++++++++++++++++++", projectId, durationSeconds, deviceList.size());
             } catch (Exception e) {
                 log.error("广场:{},Ly数据上传异常", projectId, e);
             }
