@@ -5,7 +5,7 @@ server:
 
 spring:
   application:
-    name: hdwa-ibms-push-dmp
+    name: hdwa-ibms-push-dmp-redis
 
 
 # 配置 prometheus

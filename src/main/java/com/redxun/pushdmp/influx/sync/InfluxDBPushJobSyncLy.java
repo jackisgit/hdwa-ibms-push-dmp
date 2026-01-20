@@ -83,7 +83,7 @@ public class InfluxDBPushJobSyncLy extends IJobHandler {
     public void execute() throws Exception {
         log.warn("influxDB-定时任务执行：冷源数据推送DMP");
 
-        String key = "jd_job_influxDBSyncLy";
+        String key = "jd_job_influxDBSyncLy_redis";
         if (!RedisLock.lock(key, 50)) {
             log.warn("influxDB-定时任务执行：冷源数据推送DMP-重复调度本次抛弃");
             return;

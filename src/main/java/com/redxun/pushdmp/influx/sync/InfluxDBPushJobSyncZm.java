@@ -79,7 +79,7 @@ public class InfluxDBPushJobSyncZm extends IJobHandler {
     public void execute() throws Exception {
         log.warn("influxDB-定时任务执行：照明数据推送DMP");
 
-        String key = "jd_job_influxDBSyncZm";
+        String key = "jd_job_influxDBSyncZm_redis";
         if (!RedisLock.lock(key, 60 * 4)) {
             log.warn("influxDB-定时任务执行：照明数据推送DMP-重复调度本次抛弃");
             return;
