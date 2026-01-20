@@ -221,7 +221,9 @@ public class InfluxDBPushService {
             return Objects.equals(requiredType, "M") ? "NULL" : "";
         } else {
             if (StringUtils.isNotBlank(dictValue) && !"null".equalsIgnoreCase(dictValue)) {
-                value = value.substring(0, value.length() - 2);
+                if (value.length() > 2) {
+                    value = value.substring(0, value.length() - 2);
+                }
                 // 特殊点位处理
                 switch (property) {
                     case "seasonChangeSet":
