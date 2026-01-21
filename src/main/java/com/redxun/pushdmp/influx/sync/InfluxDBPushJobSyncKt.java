@@ -125,7 +125,7 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                 deviceListJs.addAll(deviceListHjpz);
                 deviceListJs.addAll(deviceListKtmd);
                 deviceListJs.addAll(deviceListRy);
-                log.warn("[Kt] 广场:{},获取设备数据总数:{}", projectId, deviceListJs.size());
+                log.warn("[Kt] 广场:{},Kt获取设备数据总数:{}", projectId, deviceListJs.size());
 
                 // 等待当前广场下所有设备任务执行完成
                 CountDownLatch latch = new CountDownLatch(deviceListJs.size());
@@ -142,9 +142,9 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                     latch.await(4, TimeUnit.MINUTES);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
-                    log.error("[Kt] 广场:{},等待设备线程完成被中断", projectId, ie);
+                    log.error("[Kt] 广场:{},Kt等待设备线程完成被中断", projectId, ie);
                 }
-                log.warn("+++++++++++++++++++[Kt] 广场:{},Kt数据上传耗时:{}毫秒,查询到对象总数:{},成功推送总数:{}+++++++++++++++++++",
+                log.warn("+++++++++++++++++++[Kt] 广场:{},Kt数据上传耗时:{},查询到对象总数:{},成功推送总数:{}+++++++++++++++++++",
                         projectId, (System.currentTimeMillis() - l), deviceListJs.size(), successCounter.sum());
             } catch (Exception e) {
                 log.error("[Kt] 广场:{},Kt数据上传异常", projectId, e);
@@ -229,7 +229,7 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
             //推送dmp到kafka
             //kafkaXinkeCloudProducer.send(cloudTopics, jsonObject);
 
-            log.warn("[{}] 广场:{},推送DMP数据:{}", logTag, projectId, jsonObject);
+            //log.warn("[{}] 广场:{},推送DMP数据:{}", logTag, projectId, jsonObject);
             // 成功推送计数
             if (successCounter != null) {
                 successCounter.increment();
