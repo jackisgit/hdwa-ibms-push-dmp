@@ -178,15 +178,15 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                     latestData = redisData.entrySet().stream().map(e -> parseRedisPoint(e, now, expireMillis, projectId, infoDTO.getId(), logTag)).filter(Objects::nonNull).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
                     if (latestData.isEmpty()) {
                         latestData = null;
-                        log.warn("[{}] 广场:{},设备:{},Redis数据已全部过期", logTag, projectId, infoDTO.getId());
+                        log.warn("[{}] 广场:{},设备:{},redis数据已全部过期", logTag, projectId, infoDTO.getId());
                     }
                 } else {
-                    log.warn("[{}] 广场:{},设备:{},Redis无数据", logTag, projectId, infoDTO.getId());
+                    log.warn("[{}] 广场:{},设备:{},redis无数据", logTag, projectId, infoDTO.getId());
                 }
             } catch (Exception e) {
-                log.error("[{}] 广场:{},设备:{},查询Redis异常", logTag, projectId, infoDTO.getId(), e);
+                log.error("[{}] 广场:{},设备:{},查询redis异常", logTag, projectId, infoDTO.getId(), e);
             }
-            log.warn("[{}] 广场:{},设备:{},查询 Redis 耗时:{}ms", logTag, projectId, infoDTO.getId(), System.currentTimeMillis() - l);
+            log.warn("[{}] 广场:{},设备:{},查询redis耗时:{}", logTag, projectId, infoDTO.getId(), System.currentTimeMillis() - l);
             //Redis没数据就查询InfluxDB
             if (latestData == null) {
                 InfluxDBQueryParam param = new InfluxDBQueryParam();
@@ -194,10 +194,10 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                 param.setObjectId(infoDTO.getId());
                 long start = System.currentTimeMillis();
                 List<Map<String, String>> influxData = influxDBService.queryPushDmpData(param);
-                log.warn("[{}] 广场:{},设备:{},查询 InfluxDB 耗时:{}ms", logTag, projectId, infoDTO.getId(), System.currentTimeMillis() - start);
+                log.warn("[{}] 广场:{},设备:{},查询influxDB耗时:{}", logTag, projectId, infoDTO.getId(), System.currentTimeMillis() - start);
 
                 if (influxData == null || influxData.isEmpty()) {
-                    log.warn("[{}] 广场:{},设备:{},InfluxDB 无数据", logTag, projectId, infoDTO.getId());
+                    log.warn("[{}] 广场:{},设备:{},influxDB无数据", logTag, projectId, infoDTO.getId());
                     return;
                 }
                 latestData = influxData.get(0);
@@ -205,7 +205,7 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
             // 拼接DMP数据格式
             JSONObject jsonData = influxDBPushService.getDmpData(projectId, infoDTO, null, latestData);
             if (jsonData == null || jsonData.isEmpty()) {
-                log.warn("[{}] 广场:{},设备:{},DMP 数据为空", logTag, projectId, infoDTO.getId());
+                log.warn("[{}] 广场:{},设备:{},DMP数据为空", logTag, projectId, infoDTO.getId());
                 return;
             }
             bigDataDevice.setData(jsonData);

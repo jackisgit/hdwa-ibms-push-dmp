@@ -169,13 +169,13 @@ public class InfluxDBPushJobSyncZm extends IJobHandler {
                     latestData = redisData.entrySet().stream().map(e -> parseRedisPoint(e, now, expireMillis, projectId, infoDTO.getId(), logTag)).filter(Objects::nonNull).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
                     if (latestData.isEmpty()) {
                         latestData = null;
-                        log.warn("[{}] 广场:{},设备:{},Redis数据已全部过期", logTag, projectId, infoDTO.getId());
+                        log.warn("[{}] 广场:{},设备:{},redis数据已全部过期", logTag, projectId, infoDTO.getId());
                     }
                 } else {
-                    log.warn("[{}] 广场:{},设备:{},Redis无数据", logTag, projectId, infoDTO.getId());
+                    log.warn("[{}] 广场:{},设备:{},redis无数据", logTag, projectId, infoDTO.getId());
                 }
             } catch (Exception e) {
-                log.error("[{}] 广场:{},设备:{},查询Redis异常", logTag, projectId, infoDTO.getId(), e);
+                log.error("[{}] 广场:{},设备:{},查询redis异常", logTag, projectId, infoDTO.getId(), e);
             }
             //Redis没数据就查询InfluxDB
             if (latestData == null) {
@@ -184,7 +184,7 @@ public class InfluxDBPushJobSyncZm extends IJobHandler {
                 param.setObjectId(infoDTO.getId());
                 List<Map<String, String>> influxData = influxDBService.queryPushDmpData(param);
                 if (influxData == null || influxData.isEmpty()) {
-                    log.warn("[{}] 广场:{},设备:{},InfluxDB 无数据", logTag, projectId, infoDTO.getId());
+                    log.warn("[{}] 广场:{},设备:{},influxDB无数据", logTag, projectId, infoDTO.getId());
                     return;
                 }
                 latestData = influxData.get(0);
@@ -192,7 +192,7 @@ public class InfluxDBPushJobSyncZm extends IJobHandler {
             // 拼接DMP数据格式
             JSONObject jsonData = influxDBPushService.getDmpData(projectId, infoDTO, null, latestData);
             if (jsonData == null || jsonData.isEmpty()) {
-                log.warn("[{}] 广场:{},设备:{},DMP 数据为空", logTag, projectId, infoDTO.getId());
+                log.warn("[{}] 广场:{},设备:{},DMP数据为空", logTag, projectId, infoDTO.getId());
                 return;
             }
             bigDataDevice.setData(jsonData);
@@ -240,7 +240,7 @@ public class InfluxDBPushJobSyncZm extends IJobHandler {
                 return new AbstractMap.SimpleEntry<>(pointCode, arr[1]);
             }
         } catch (Exception e) {
-            log.warn("[{}] 广场:{},设备:{},Redis点位解析失败", logTag, projectId, deviceId);
+            log.warn("[{}] 广场:{},设备:{},redis点位解析失败", logTag, projectId, deviceId);
         }
         return null;
     }
