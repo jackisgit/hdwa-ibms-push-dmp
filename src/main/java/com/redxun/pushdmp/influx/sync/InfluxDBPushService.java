@@ -83,16 +83,6 @@ public class InfluxDBPushService {
      * @return
      */
     public List<ObjectInfoDTO> queryEquipByClassCode(String groupCode, String projectId, String classCode) {
-        // 查询是否打印日志
-        boolean isPrint = false;
-       /* try {
-            String value = redisTemplateString.opsForValue().get("pushDmpData-showDMPData");
-            if (StringUtils.isNotBlank(value)) {
-                isPrint = "true".equals(value);
-            }
-        } catch (Exception e) {
-            log.error("查询日志打印状态失败", e);
-        }*/
         //查询系统
         List<ObjectInfoDTO> result = new ArrayList<>();
         DmpInParam dmpInParam = new DmpInParam();
@@ -117,12 +107,7 @@ public class InfluxDBPushService {
                 result.addAll(changeToObjectInfoDTOList(dmpFeignClient.listObjectDataFeign(dmpInParam)));
             }
         }
-        if (isPrint) {
-            log.warn("广场:{},classCode:{},DMP-系统数据:{}", projectId, classCode, JSONObject.toJSONString(dmpResult));
-            log.warn("广场:{},classCode:{},DMP-设备数据:{}", projectId, classCode, JSONObject.toJSONString(result));
-        } else {
-            log.warn("广场:{},classCode:{},DMP-系统数据:{},设备数据:{}", projectId, classCode, dmpResult == null ? 0 : dmpResult.getData().size(), result.size());
-        }
+        log.warn("广场:{},classCode:{},DMP-系统数据:{},设备数据:{}", projectId, classCode, dmpResult == null ? 0 : dmpResult.getData().size(), result.size());
         return result;
     }
 

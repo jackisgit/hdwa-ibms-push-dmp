@@ -28,7 +28,10 @@ import java.util.AbstractMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.LongAdder;
 import java.util.stream.Collectors;
 
 
@@ -101,12 +104,15 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
         Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
         projectMap.forEach((projectId, wdProjectid) -> {
 
+            // 统计当前广场最终推送成功的 DMP 条数
+            LongAdder successCounter = new LongAdder();
+
             if (!projectIds.contains(projectId)) {
                 return;
             }
 
             long l = System.currentTimeMillis();
-            log.warn("------------------广场:{},Kt数据上传--------------------", projectId);
+            log.warn("------------------[Kt] 广场:{},Kt数据上传--------------------", projectId);
             try {
                 List<ObjectInfoDTO> deviceListJs = influxDBPushService.queryEquipByClassCode(Constant.GROUP_CODE, projectId, "WSDW");
                 List<ObjectInfoDTO> deviceListPs = influxDBPushService.queryEquipByClassCode(Constant.GROUP_CODE, projectId, "WSST");
@@ -119,15 +125,29 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                 deviceListJs.addAll(deviceListHjpz);
                 deviceListJs.addAll(deviceListKtmd);
                 deviceListJs.addAll(deviceListRy);
-                log.warn("广场:{},获取Kt设备数据:{}", projectId, deviceListJs.size());
+                log.warn("[Kt] 广场:{},获取设备数据总数:{}", projectId, deviceListJs.size());
 
-                deviceListJs.forEach(infoDTO -> pushDmpThreadPoolExecutorKt.execute(() ->
-                        pushDeviceDmpData(infoDTO, projectId, wdProjectid, deviceTypeCodeMap, "Kt")));
-                //统计日志
-                double durationSeconds = (System.currentTimeMillis() - l);
-                log.warn("+++++++++++++++++++广场:{},Kt数据上传耗时:{}毫秒,查询到对象总数:{}+++++++++++++++++++", projectId, durationSeconds, deviceListJs.size());
+                // 等待当前广场下所有设备任务执行完成
+                CountDownLatch latch = new CountDownLatch(deviceListJs.size());
+                deviceListJs.forEach(infoDTO -> pushDmpThreadPoolExecutorKt.execute(() -> {
+                    try {
+                        pushDeviceDmpData(infoDTO, projectId, wdProjectid, deviceTypeCodeMap, "Kt", successCounter);
+                    } finally {
+                        latch.countDown();
+                    }
+                }));
+
+                try {
+                    // 最多等待 4 分钟，防止线程池异常导致永久阻塞
+                    latch.await(4, TimeUnit.MINUTES);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    log.error("[Kt] 广场:{},等待设备线程完成被中断", projectId, ie);
+                }
+                log.warn("+++++++++++++++++++[Kt] 广场:{},Kt数据上传耗时:{}毫秒,查询到对象总数:{},成功推送总数:{}+++++++++++++++++++",
+                        projectId, (System.currentTimeMillis() - l), deviceListJs.size(), successCounter.sum());
             } catch (Exception e) {
-                log.error("广场:{},Kt数据上传异常", projectId, e);
+                log.error("[Kt] 广场:{},Kt数据上传异常", projectId, e);
             }
         });
     }
@@ -140,17 +160,20 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
      * @param wdProjectid
      * @param deviceTypeCodeMap
      * @param logTag
+     * @param successCounter
      */
-    private void pushDeviceDmpData(ObjectInfoDTO infoDTO, String projectId, String wdProjectid, Map<String, String> deviceTypeCodeMap, String logTag) {
+    private void pushDeviceDmpData(ObjectInfoDTO infoDTO, String projectId, String wdProjectid, Map<String, String> deviceTypeCodeMap, String logTag,
+                                   java.util.concurrent.atomic.LongAdder successCounter) {
         try {
-            // ===== 1. 基础数据 =====
+            //拼接基础数据
             BigDataDevice bigDataDevice = influxDBPushService.perfectBaseData(infoDTO, projectId, wdProjectid, deviceTypeCodeMap, null);
             if (bigDataDevice == null) {
                 log.warn("[{}] 广场:{},设备类型不存在:{}", logTag, projectId, infoDTO.getClassCode() + "-" + infoDTO.getId());
                 return;
             }
 
-            // ===== 2. 优先查 Redis =====
+            //查询Redis
+            long l = System.currentTimeMillis();
             Map<String, String> latestData = null;
             try {
                 String redisKey = "jd:iot:" + projectId + ":" + infoDTO.getId();
@@ -172,14 +195,16 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
             } catch (Exception e) {
                 log.error("[{}] 广场:{},设备:{},查询Redis异常", logTag, projectId, infoDTO.getId(), e);
             }
+            log.warn("[{}] 广场:{},设备:{},查询 Redis 耗时:{}ms", logTag, projectId, infoDTO.getId(), System.currentTimeMillis() - l);
 
-            // ===== 3. Redis 兜底 InfluxDB =====
+
+            //Redis没数据就查询InfluxDB
             if (latestData == null) {
-                long start = System.currentTimeMillis();
                 InfluxDBQueryParam param = new InfluxDBQueryParam();
                 param.setProjectId(projectId);
                 param.setObjectId(infoDTO.getId());
 
+                long start = System.currentTimeMillis();
                 List<Map<String, String>> influxData = influxDBService.queryPushDmpData(param);
                 log.warn("[{}] 广场:{},设备:{},查询 InfluxDB 耗时:{}ms", logTag, projectId, infoDTO.getId(), System.currentTimeMillis() - start);
 
@@ -190,7 +215,7 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                 latestData = influxData.get(0);
             }
 
-            // ===== 4. 拼接 DMP + 推送 =====
+            // 拼接DMP数据格式
             JSONObject jsonData = influxDBPushService.getDmpData(projectId, infoDTO, null, latestData);
             if (jsonData == null || jsonData.isEmpty()) {
                 log.warn("[{}] 广场:{},设备:{},DMP 数据为空", logTag, projectId, infoDTO.getId());
@@ -201,8 +226,14 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
             String json = new ObjectMapper().writeValueAsString(bigDataDevice);
             JSONObject jsonObject = JSONObject.parseObject(json, Feature.OrderedField);
 
+            //推送dmp到kafka
             //kafkaXinkeCloudProducer.send(cloudTopics, jsonObject);
-            log.warn("[{}] 推送DMP数据:{}", logTag, jsonObject);
+
+            log.warn("[{}] 广场:{},推送DMP数据:{}", logTag, projectId, jsonObject);
+            // 成功推送计数
+            if (successCounter != null) {
+                successCounter.increment();
+            }
 
         } catch (Exception e) {
             log.error("[{}] 广场:{},设备:{},推送DMP异常", logTag, projectId, infoDTO.getId(), e);
