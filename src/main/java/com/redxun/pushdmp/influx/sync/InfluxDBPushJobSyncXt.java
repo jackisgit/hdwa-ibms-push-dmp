@@ -2,7 +2,6 @@ package com.redxun.pushdmp.influx.sync;
 
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.fastjson.parser.Feature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.redxun.core.feign.ConfigFeignClient;
 import com.redxun.core.kafka.KafkaXinkeCloudProducer;
 import com.redxun.core.kafka.KafkaXinkeProducer;
@@ -15,15 +14,22 @@ import com.redxun.pushdmp.influx.service.InfluxDBService;
 import com.xxl.job.core.handler.IJobHandler;
 import com.xxl.job.core.handler.annotation.XxlJob;
 import lombok.extern.slf4j.Slf4j;
+import org.codehaus.jackson.map.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.AbstractMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.stream.Collectors;
 
 
 /**
@@ -99,15 +105,14 @@ public class InfluxDBPushJobSyncXt extends IJobHandler {
      */
     public void syncXt() {
         Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
-        // 收集所有广场任务的 CompletableFuture
+
         projectMap.forEach((projectId, wdProjectid) -> {
             if (!projectIds.contains(projectId)) {
                 return;
             }
             try {
                 dmpThreadPoolExecutor.execute(() -> {
-                    long startTime = System.currentTimeMillis();
-                    log.warn("------------------广场:{},Xt数据上传--------------------", projectId);
+                    log.warn("[Xt] 广场:{},Xt数据上传--", projectId);
                     //排水系统
                     sendXt(projectId, wdProjectid, "WSST", "慧云排水系统", "HYWSD");
                     //给水系统
@@ -136,7 +141,6 @@ public class InfluxDBPushJobSyncXt extends IJobHandler {
                     sendXt(projectId, wdProjectid, "SETD", "慧云变配电监测系统", "HYETD");
                     //能源
                     sendXt(projectId, wdProjectid, "WEEM", "慧云能源管理系统", "HYEM");
-                    log.warn("+++++++++++++++++++广场:{},Xt数据上传耗时:{}毫秒+++++++++++++++++++", projectId, (System.currentTimeMillis() - startTime));
                 });
             } catch (Exception e) {
                 log.error("广场:{},Xt数据上传异常", projectId, e);
@@ -154,37 +158,93 @@ public class InfluxDBPushJobSyncXt extends IJobHandler {
     public void sendXt(String projectId, String wdProjectId, String deviceCode, String msg, String deviceType) {
         try {
             List<ObjectInfoDTO> objectInfoDTOList = influxDBPushService.querySubSystemList(Constant.GROUP_CODE, projectId, deviceCode);
-            log.warn("广场:{},获取Xt设备数据:{}-{}", projectId, objectInfoDTOList.size(), msg);
-
+            log.warn("[Xt] 广场:{},Xt获取设备数据总数:{}-{}", projectId, objectInfoDTOList.size(), msg);
             for (ObjectInfoDTO infoDTO : objectInfoDTOList) {
                 BigDataDevice bigDataDevice = influxDBPushService.perfectBaseData(infoDTO, projectId, wdProjectId, null, deviceType);
                 if (bigDataDevice == null) {
                     return;
                 }
-
-                //查询influxDB数据
-                InfluxDBQueryParam param = new InfluxDBQueryParam();
-                param.setProjectId(projectId);
-                param.setObjectId(infoDTO.getId());
-                List<Map<String, String>> influxData = influxDBService.queryPushDmpData(param);
-
-                if (influxData != null && influxData.size() > 0) {
-                    JSONObject jsonData = influxDBPushService.getDmpData(projectId, infoDTO, deviceCode, influxData.get(0));
-                    if (jsonData != null && jsonData.size() > 0) {
-                        bigDataDevice.setData(jsonData);
-                        String json = new ObjectMapper().writeValueAsString(bigDataDevice);
-                        JSONObject jsonObject = JSONObject.parseObject(json, Feature.OrderedField);
-                        //kafkaXinkeProducer.send(topics, jsonObject);
-                        kafkaXinkeCloudProducer.send(cloudTopics, jsonObject);
-                        log.warn("推送DMP XT{}数据: {}", msg, JSONObject.parseObject(json, Feature.OrderedField));
+                //查询Redis
+                Map<String, String> latestData = null;
+                try {
+                    String redisKey = "jd:iot:" + projectId + ":" + infoDTO.getId();
+                    Map<Object, Object> redisData = redisTemplateString.opsForHash().entries(redisKey);
+                    if (!redisData.isEmpty()) {
+                        long now = System.currentTimeMillis();
+                        long expireMillis = 60 * 60 * 1000L;
+                        latestData = redisData.entrySet().stream().map(e -> parseRedisPoint(e, now, expireMillis, projectId, infoDTO.getId())).filter(Objects::nonNull).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+                        if (latestData.isEmpty()) {
+                            latestData = null;
+                            log.warn("[Xt] 广场:{},设备:{},Redis数据已全部过期", projectId, infoDTO.getId());
+                        }
+                    } else {
+                        log.warn("[Xt] 广场:{},设备:{},Redis无数据", projectId, infoDTO.getId());
                     }
-                } else {
-                    log.warn("广场:{},influxDB数据为空-Xt设备:{}", projectId, infoDTO.getId());
+                } catch (Exception e) {
+                    log.error("[Xt] 广场:{},设备:{},查询Redis异常", projectId, infoDTO.getId(), e);
                 }
+                //Redis没数据就查询InfluxDB
+                if (latestData == null) {
+                    InfluxDBQueryParam param = new InfluxDBQueryParam();
+                    param.setProjectId(projectId);
+                    param.setObjectId(infoDTO.getId());
+                    List<Map<String, String>> influxData = influxDBService.queryPushDmpData(param);
+                    if (influxData == null || influxData.isEmpty()) {
+                        log.warn("[Xt] 广场:{},设备:{},InfluxDB 无数据", projectId, infoDTO.getId());
+                        return;
+                    }
+                    latestData = influxData.get(0);
+                }
+                // 拼接DMP数据格式
+                JSONObject jsonData = influxDBPushService.getDmpData(projectId, infoDTO, deviceCode, latestData);
+                if (jsonData == null || jsonData.isEmpty()) {
+                    log.warn("[Xt] 广场:{},设备:{},DMP 数据为空", projectId, infoDTO.getId());
+                    return;
+                }
+                bigDataDevice.setData(jsonData);
+                String json = new ObjectMapper().writeValueAsString(bigDataDevice);
+                JSONObject jsonObject = JSONObject.parseObject(json, Feature.OrderedField);
+                //推送dmp到kafka
+                //kafkaXinkeCloudProducer.send(cloudTopics, jsonObject);
+                log.warn("[Xt] 广场:{},推送DMP数据:{}", projectId, jsonObject);
             }
         } catch (Exception e) {
-            log.error("广场:{},Xt数据上传异常", projectId, e);
+            log.error("[Xt] 广场:{},Xt数据上传异常", projectId, e);
         }
     }
 
+
+    /**
+     * 解析 Redis 数据
+     *
+     * @param entry
+     * @param now
+     * @param expireMillis
+     * @param projectId
+     * @param deviceId
+     * @return
+     */
+    private Map.Entry<String, String> parseRedisPoint(Map.Entry<Object, Object> entry, long now, long expireMillis, String projectId, String deviceId) {
+        try {
+            String pointCode = String.valueOf(entry.getKey());
+            String valueWithTs = String.valueOf(entry.getValue());
+            if (valueWithTs == null || !valueWithTs.contains("|")) {
+                return null;
+            }
+
+            String[] arr = valueWithTs.split("\\|");
+            if (arr.length != 2) {
+                return null;
+            }
+
+            long dataTime = LocalDateTime.parse(arr[0], DateTimeFormatter.ofPattern("yyyyMMddHHmmss")).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+
+            if (now - dataTime <= expireMillis) {
+                return new AbstractMap.SimpleEntry<>(pointCode, arr[1]);
+            }
+        } catch (Exception e) {
+            log.warn("[Xt] 广场:{},设备:{},Redis点位解析失败", projectId, deviceId);
+        }
+        return null;
+    }
 }

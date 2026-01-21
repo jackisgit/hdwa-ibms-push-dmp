@@ -2,8 +2,6 @@ package com.redxun.pushdmp.influx.sync;
 
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.fastjson.parser.Feature;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.redxun.core.feign.ConfigFeignClient;
 import com.redxun.core.kafka.KafkaXinkeCloudProducer;
 import com.redxun.core.kafka.KafkaXinkeProducer;
@@ -17,16 +15,24 @@ import com.redxun.pushdmp.service.DevicePointRelationService;
 import com.xxl.job.core.handler.IJobHandler;
 import com.xxl.job.core.handler.annotation.XxlJob;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
+import org.codehaus.jackson.map.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.AbstractMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.LongAdder;
 import java.util.stream.Collectors;
 
 
@@ -97,83 +103,153 @@ public class InfluxDBPushJobSyncLy extends IJobHandler {
      * @throws Exception
      */
     public void syncLy() {
-        // 查询是否打印日志
-        boolean isPrint = false;
-        try {
-            String value = redisTemplateString.opsForValue().get("pushDmpData-Ly");
-            if (StringUtils.isNotBlank(value)) {
-                isPrint = "true".equals(value);
-            }
-        } catch (Exception e) {
-            log.error("查询日志打印状态失败", e);
-        }
-        boolean finalIsPrint = isPrint;
         Map<String, String> deviceTypeCodeMap = devicePointRelationService.deviceTypeCodeMap();
         //获取项目id
         Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
         projectMap.forEach((projectId, wdProjectid) -> {
-
-            //dmpThreadPoolExecutor.execute(() -> {
             if (!projectIds.contains(projectId)) {
                 return;
             }
+            // 统计当前广场最终推送成功的 DMP 条数
+            LongAdder successCounter = new LongAdder();
             long l = System.currentTimeMillis();
-            log.warn("------------------广场:{},Ly数据上传--------------------", projectId);
+            log.warn("[Ly] 广场:{},Ly数据上传--", projectId);
             try {
                 //冷站系统
                 influxDBPushJobSyncXt.sendXt(projectId, wdProjectid, "ACCC", "冷站系统", "CCS");
                 //热源系统
                 influxDBPushJobSyncXt.sendXt(projectId, wdProjectid, "ACCH", "热源系统", "HSGC");
-
                 //获取冷源下所有设备
                 List<ObjectInfoDTO> deviceList = influxDBPushService.queryEquipByClassCode(Constant.GROUP_CODE, projectId, "ACCC");
-                if (finalIsPrint) {
-                    log.warn("广场:{},获取Ly设备数据:{}", projectId, JSONObject.toJSONString(deviceList.stream().map(ObjectInfoDTO::getId).collect(Collectors.toList())));
-                } else {
-                    log.warn("广场:{},获取Ly设备数据:{}", projectId, deviceList.size());
-                }
-
+                log.warn("[Ly] 广场:{},Ly获取设备数据总数:{}", projectId, deviceList.size());
+                // 等待当前广场下所有设备任务执行完成
+                CountDownLatch latch = new CountDownLatch(deviceList.size());
                 deviceList.forEach(infoDTO -> pushDmpThreadPoolExecutorLy.execute(() -> {
-                    // 推送数据的逻辑
-                    BigDataDevice bigDataDevice = influxDBPushService.perfectBaseData(infoDTO, projectId, wdProjectid, deviceTypeCodeMap, null);
-                    if (bigDataDevice == null) {
-                        log.warn("广场:{},设备类型不存在的-Ly对象:{},", projectId, infoDTO.getClassCode() + "-" + infoDTO.getId());
-                        return;
-                    }
-                    //查询influxDB数据
-                    InfluxDBQueryParam param = new InfluxDBQueryParam();
-                    param.setProjectId(projectId);
-                    param.setObjectId(infoDTO.getId());
-                    List<Map<String, String>> influxData = influxDBService.queryPushDmpData(param);
-
-                    if (influxData != null && influxData.size() > 0) {
-                        JSONObject jsonData = influxDBPushService.getDmpData(projectId, infoDTO, null, influxData.get(0));
-                        if (jsonData != null && jsonData.size() > 0) {
-                            bigDataDevice.setData(jsonData);
-                            String json;
-                            try {
-                                json = new ObjectMapper().writeValueAsString(bigDataDevice);
-                            } catch (JsonProcessingException e) {
-                                throw new RuntimeException(e);
-                            }
-                            JSONObject jsonObject = JSONObject.parseObject(json, Feature.OrderedField);
-                            //kafkaXinkeProducer.send(topics, jsonObject);
-                            kafkaXinkeCloudProducer.send(cloudTopics, jsonObject);
-                            if (finalIsPrint) {
-                                log.warn("推送DMP syncLy数据:{}", jsonObject);
-                            }
-                        }
-                    } else {
-                        log.warn("广场:{},influxDB数据为空-Ly对象:{}", projectId, infoDTO.getId());
+                    try {
+                        pushDeviceDmpData(infoDTO, projectId, wdProjectid, deviceTypeCodeMap, "Ly", successCounter);
+                    } finally {
+                        latch.countDown();
                     }
                 }));
-
-                double durationSeconds = (System.currentTimeMillis() - l);
-                log.warn("+++++++++++++++++++广场:{},Ly数据上传耗时:{}毫秒,查询到对象总数:{}+++++++++++++++++++", projectId, durationSeconds, deviceList.size());
+                try {
+                    // 最多等待时长，防止线程池异常导致永久阻塞
+                    latch.await(1, TimeUnit.MINUTES);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    log.error("[Ly] 广场:{},Ly等待设备线程完成被中断", projectId, ie);
+                }
+                log.warn("[Ly] 广场:{},Ly数据上传耗时:{},查询到对象总数:{},成功推送总数:{}",
+                        projectId, (System.currentTimeMillis() - l), deviceList.size(), successCounter.sum());
             } catch (Exception e) {
-                log.error("广场:{},Ly数据上传异常", projectId, e);
+                log.error("[Ly] 广场:{},Ly数据上传异常", projectId, e);
             }
         });
         //});
+    }
+
+    /**
+     * 推送设备数据
+     *
+     * @param infoDTO
+     * @param projectId
+     * @param wdProjectid
+     * @param deviceTypeCodeMap
+     * @param logTag
+     * @param successCounter
+     */
+    private void pushDeviceDmpData(ObjectInfoDTO infoDTO, String projectId, String wdProjectid, Map<String, String> deviceTypeCodeMap, String logTag, LongAdder successCounter) {
+        try {
+            //拼接基础数据
+            BigDataDevice bigDataDevice = influxDBPushService.perfectBaseData(infoDTO, projectId, wdProjectid, deviceTypeCodeMap, null);
+            if (bigDataDevice == null) {
+                log.warn("[{}] 广场:{},设备类型不存在:{}", logTag, projectId, infoDTO.getClassCode() + "-" + infoDTO.getId());
+                return;
+            }
+            //查询Redis
+            Map<String, String> latestData = null;
+            try {
+                String redisKey = "jd:iot:" + projectId + ":" + infoDTO.getId();
+                Map<Object, Object> redisData = redisTemplateString.opsForHash().entries(redisKey);
+                if (!redisData.isEmpty()) {
+                    long now = System.currentTimeMillis();
+                    long expireMillis = 60 * 60 * 1000L;
+                    latestData = redisData.entrySet().stream().map(e -> parseRedisPoint(e, now, expireMillis, projectId, infoDTO.getId(), logTag)).filter(Objects::nonNull).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+                    if (latestData.isEmpty()) {
+                        latestData = null;
+                        log.warn("[{}] 广场:{},设备:{},Redis数据已全部过期", logTag, projectId, infoDTO.getId());
+                    }
+                } else {
+                    log.warn("[{}] 广场:{},设备:{},Redis无数据", logTag, projectId, infoDTO.getId());
+                }
+            } catch (Exception e) {
+                log.error("[{}] 广场:{},设备:{},查询Redis异常", logTag, projectId, infoDTO.getId(), e);
+            }
+            //Redis没数据就查询InfluxDB
+            if (latestData == null) {
+                InfluxDBQueryParam param = new InfluxDBQueryParam();
+                param.setProjectId(projectId);
+                param.setObjectId(infoDTO.getId());
+                List<Map<String, String>> influxData = influxDBService.queryPushDmpData(param);
+
+                if (influxData == null || influxData.isEmpty()) {
+                    log.warn("[{}] 广场:{},设备:{},InfluxDB 无数据", logTag, projectId, infoDTO.getId());
+                    return;
+                }
+                latestData = influxData.get(0);
+            }
+            // 拼接DMP数据格式
+            JSONObject jsonData = influxDBPushService.getDmpData(projectId, infoDTO, null, latestData);
+            if (jsonData == null || jsonData.isEmpty()) {
+                log.warn("[{}] 广场:{},设备:{},DMP 数据为空", logTag, projectId, infoDTO.getId());
+                return;
+            }
+            bigDataDevice.setData(jsonData);
+            String json = new ObjectMapper().writeValueAsString(bigDataDevice);
+            JSONObject jsonObject = JSONObject.parseObject(json, Feature.OrderedField);
+
+            //推送dmp到kafka
+            //kafkaXinkeCloudProducer.send(cloudTopics, jsonObject);
+
+            //log.warn("[{}] 广场:{},推送DMP数据:{}", logTag, projectId, jsonObject);
+            // 成功推送计数
+            if (successCounter != null) {
+                successCounter.increment();
+            }
+        } catch (Exception e) {
+            log.error("[{}] 广场:{},设备:{},推送DMP异常", logTag, projectId, infoDTO.getId(), e);
+        }
+    }
+
+
+    /**
+     * 解析 Redis 数据
+     *
+     * @param entry
+     * @param now
+     * @param expireMillis
+     * @param projectId
+     * @param deviceId
+     * @param logTag
+     * @return
+     */
+    private Map.Entry<String, String> parseRedisPoint(Map.Entry<Object, Object> entry, long now, long expireMillis, String projectId, String deviceId, String logTag) {
+        try {
+            String pointCode = String.valueOf(entry.getKey());
+            String valueWithTs = String.valueOf(entry.getValue());
+            if (valueWithTs == null || !valueWithTs.contains("|")) {
+                return null;
+            }
+            String[] arr = valueWithTs.split("\\|");
+            if (arr.length != 2) {
+                return null;
+            }
+            long dataTime = LocalDateTime.parse(arr[0], DateTimeFormatter.ofPattern("yyyyMMddHHmmss")).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+            if (now - dataTime <= expireMillis) {
+                return new AbstractMap.SimpleEntry<>(pointCode, arr[1]);
+            }
+        } catch (Exception e) {
+            log.warn("[{}] 广场:{},设备:{},Redis点位解析失败", logTag, projectId, deviceId);
+        }
+        return null;
     }
 }
