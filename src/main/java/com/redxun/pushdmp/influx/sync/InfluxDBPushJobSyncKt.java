@@ -194,7 +194,7 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
 
                 try {
                     // 最多等待时长，防止线程池异常导致永久阻塞
-                    latch.await(4, TimeUnit.MINUTES);
+                    latch.await(1000 * 10, TimeUnit.MILLISECONDS);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                     log.error("广场:{},Kt等待设备线程完成被中断", projectId, ie);
@@ -202,7 +202,7 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
 
                 //统计日志
                 double durationSeconds = (System.currentTimeMillis() - l);
-                log.warn("+++++++++++++++++++广场:{},Kt数据上传耗时:{}毫秒,查询到对象总数:{},成功推送总数:{}+++++++++++++++++++", projectId, durationSeconds, deviceListJs.size(),successCounter.sum());
+                log.warn("+++++++++++++++++++广场:{},Kt数据上传耗时:{}毫秒,查询到对象总数:{},成功推送总数:{}+++++++++++++++++++", projectId, durationSeconds, deviceListJs.size(), successCounter.sum());
             } catch (Exception e) {
                 log.error("广场:{},Kt数据上传异常", projectId, e);
             }

@@ -180,7 +180,7 @@ public class InfluxDBPushJobSyncLy extends IJobHandler {
                 }));
                 try {
                     // 最多等待时长，防止线程池异常导致永久阻塞
-                    latch.await(1, TimeUnit.MINUTES);
+                    latch.await(1000 * 5, TimeUnit.MILLISECONDS);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                     log.error("广场:{},Ly等待设备线程完成被中断", projectId, ie);
