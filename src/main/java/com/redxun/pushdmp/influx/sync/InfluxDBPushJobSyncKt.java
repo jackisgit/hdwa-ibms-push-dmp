@@ -135,7 +135,7 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                 }));
                 try {
                     // 最多等待时长，防止线程池异常导致永久阻塞
-                    latch.await(1000 * 3, TimeUnit.MILLISECONDS);
+                    latch.await(1000 * 5, TimeUnit.MILLISECONDS);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                     log.error("[Kt] 广场:{},Kt等待设备线程完成被中断", projectId, ie);
@@ -188,7 +188,7 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
             }
             log.warn("[{}] 广场:{},设备:{},查询redis耗时:{}", logTag, projectId, infoDTO.getId(), System.currentTimeMillis() - l);
             //Redis没数据就查询InfluxDB
-            if (latestData == null) {
+            /*if (latestData == null) {
                 InfluxDBQueryParam param = new InfluxDBQueryParam();
                 param.setProjectId(projectId);
                 param.setObjectId(infoDTO.getId());
@@ -201,7 +201,7 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                     return;
                 }
                 latestData = influxData.get(0);
-            }
+            }*/
             // 拼接DMP数据格式
             JSONObject jsonData = influxDBPushService.getDmpData(projectId, infoDTO, null, latestData);
             if (jsonData == null || jsonData.isEmpty()) {

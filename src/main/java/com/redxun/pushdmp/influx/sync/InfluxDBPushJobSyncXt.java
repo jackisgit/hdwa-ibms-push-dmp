@@ -184,7 +184,7 @@ public class InfluxDBPushJobSyncXt extends IJobHandler {
                     log.error("[Xt] 广场:{},设备:{},查询redis异常", projectId, infoDTO.getId(), e);
                 }
                 //Redis没数据就查询InfluxDB
-                if (latestData == null) {
+                /*if (latestData == null) {
                     InfluxDBQueryParam param = new InfluxDBQueryParam();
                     param.setProjectId(projectId);
                     param.setObjectId(infoDTO.getId());
@@ -194,7 +194,7 @@ public class InfluxDBPushJobSyncXt extends IJobHandler {
                         return;
                     }
                     latestData = influxData.get(0);
-                }
+                }*/
                 // 拼接DMP数据格式
                 JSONObject jsonData = influxDBPushService.getDmpData(projectId, infoDTO, deviceCode, latestData);
                 if (jsonData == null || jsonData.isEmpty()) {
