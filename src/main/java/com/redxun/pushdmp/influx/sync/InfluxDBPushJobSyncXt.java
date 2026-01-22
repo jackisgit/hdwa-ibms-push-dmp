@@ -209,7 +209,6 @@ public class InfluxDBPushJobSyncXt extends IJobHandler {
                 JSONObject jsonObject = JSONObject.parseObject(json, Feature.OrderedField);
                 //推送dmp到kafka
                 //kafkaXinkeCloudProducer.send(cloudTopics, jsonObject);
-                log.warn("[Xt] 广场:{},推送DMP数据:{}", projectId, jsonObject);
             }
         } catch (Exception e) {
             log.error("[Xt] 广场:{},Xt数据上传异常", projectId, e);
