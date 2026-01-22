@@ -135,7 +135,7 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                 }));
                 try {
                     // 最多等待时长，防止线程池异常导致永久阻塞
-                    latch.await(4, TimeUnit.MINUTES);
+                    latch.await(1000 * 3, TimeUnit.MILLISECONDS);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                     log.error("[Kt] 广场:{},Kt等待设备线程完成被中断", projectId, ie);
