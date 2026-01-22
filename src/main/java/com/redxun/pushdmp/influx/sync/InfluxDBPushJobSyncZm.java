@@ -189,6 +189,9 @@ public class InfluxDBPushJobSyncZm extends IJobHandler {
                 }
                 latestData = influxData.get(0);
             }*/
+            if (latestData == null) {
+                return;
+            }
             // 拼接DMP数据格式
             JSONObject jsonData = influxDBPushService.getDmpData(projectId, infoDTO, null, latestData);
             if (jsonData == null || jsonData.isEmpty()) {

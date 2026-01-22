@@ -197,6 +197,9 @@ public class InfluxDBPushJobSyncOther extends IJobHandler {
             } catch (Exception e) {
                 log.error("[{}] 广场:{},设备:{},查询redis异常", logTag, projectId, infoDTO.getId(), e);
             }
+            if (latestData == null) {
+                return;
+            }
             //Redis没数据就查询InfluxDB
             /*if (latestData == null) {
                 InfluxDBQueryParam param = new InfluxDBQueryParam();
