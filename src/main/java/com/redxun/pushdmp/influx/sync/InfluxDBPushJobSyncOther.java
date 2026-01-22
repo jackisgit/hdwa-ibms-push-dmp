@@ -27,10 +27,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.LongAdder;
 import java.util.stream.Collectors;
 
 
@@ -114,12 +111,11 @@ public class InfluxDBPushJobSyncOther extends IJobHandler {
         //获取项目id
         Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
         projectMap.forEach((projectId, wdProjectid) -> {
+
             //dmpThreadPoolExecutor.execute(() -> {
             if (!projectIds.contains(projectId)) {
                 return;
             }
-            // 统计当前广场最终推送成功的 DMP 条数
-            LongAdder successCounter = new LongAdder();
             long l = System.currentTimeMillis();
             log.warn("------------------广场:{},Other数据上传--------------------", projectId);
             try {
@@ -153,57 +149,45 @@ public class InfluxDBPushJobSyncOther extends IJobHandler {
                 } else {
                     log.warn("广场:{},获取Other设备数据:{}", projectId, deviceList.size());
                 }
-                // 等待当前广场下所有设备任务执行完成
-                CountDownLatch latch = new CountDownLatch(deviceList.size());
+
                 deviceList.forEach(infoDTO -> pushDmpThreadPoolExecutorOther.execute(() -> {
-                    try {
-                        // 推送数据的逻辑
-                        BigDataDevice bigDataDevice = influxDBPushService.perfectBaseData(infoDTO, projectId, wdProjectid, deviceTypeCodeMap, null);
-                        if (bigDataDevice == null) {
-                            log.warn("广场:{},设备类型不存在的-Other对象:{}", projectId, infoDTO.getClassCode() + "-" + infoDTO.getId());
-                            return;
-                        }
-                        //查询influxDB数据
-                        InfluxDBQueryParam param = new InfluxDBQueryParam();
-                        param.setProjectId(projectId);
-                        param.setObjectId(infoDTO.getId());
-                        List<Map<String, String>> influxData = influxDBService.queryPushDmpData(param);
+                    // 推送数据的逻辑
+                    BigDataDevice bigDataDevice = influxDBPushService.perfectBaseData(infoDTO, projectId, wdProjectid, deviceTypeCodeMap, null);
+                    if (bigDataDevice == null) {
+                        log.warn("广场:{},设备类型不存在的-Other对象:{}", projectId, infoDTO.getClassCode() + "-" + infoDTO.getId());
+                        return;
+                    }
+                    //查询influxDB数据
+                    InfluxDBQueryParam param = new InfluxDBQueryParam();
+                    param.setProjectId(projectId);
+                    param.setObjectId(infoDTO.getId());
+                    List<Map<String, String>> influxData = influxDBService.queryPushDmpData(param);
 
-                        if (influxData != null && influxData.size() > 0) {
-                            JSONObject jsonData = influxDBPushService.getDmpData(projectId, infoDTO, null, influxData.get(0));
-                            if (jsonData != null && jsonData.size() > 0) {
-                                bigDataDevice.setData(jsonData);
-                                String json;
-                                try {
-                                    json = new ObjectMapper().writeValueAsString(bigDataDevice);
-                                } catch (JsonProcessingException e) {
-                                    throw new RuntimeException(e);
-                                }
-                                JSONObject jsonObject = JSONObject.parseObject(json, Feature.OrderedField);
-                                //kafkaXinkeProducer.send(topics, jsonObject);
-                                kafkaXinkeCloudProducer.send(cloudTopics, jsonObject);
-                                successCounter.increment();
-
-                                if (finalIsPrint) {
-                                    log.warn("推送DMP syncOther数据:{}", jsonObject);
-                                }
+                    if (influxData != null && influxData.size() > 0) {
+                        JSONObject jsonData = influxDBPushService.getDmpData(projectId, infoDTO, null, influxData.get(0));
+                        if (jsonData != null && jsonData.size() > 0) {
+                            bigDataDevice.setData(jsonData);
+                            String json;
+                            try {
+                                json = new ObjectMapper().writeValueAsString(bigDataDevice);
+                            } catch (JsonProcessingException e) {
+                                throw new RuntimeException(e);
                             }
-                        } else {
-                            log.warn("广场:{},influxDB数据为空-Other对象:{}", projectId, infoDTO.getId());
+                            JSONObject jsonObject = JSONObject.parseObject(json, Feature.OrderedField);
+                            //kafkaXinkeProducer.send(topics, jsonObject);
+                            kafkaXinkeCloudProducer.send(cloudTopics, jsonObject);
+                            if (finalIsPrint) {
+                                log.warn("推送DMP syncOther数据:{}", jsonObject);
+                            }
                         }
-                    } finally {
-                        latch.countDown();
+                    } else {
+                        log.warn("广场:{},influxDB数据为空-Other对象:{}", projectId, infoDTO.getId());
+
                     }
                 }));
-                try {
-                    // 最多等待时长，防止线程池异常导致永久阻塞
-                    latch.await(1000 * 10, TimeUnit.MILLISECONDS);
-                } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt();
-                    log.error("广场:{},Other等待设备线程完成被中断", projectId, ie);
-                }
+
                 double durationSeconds = (System.currentTimeMillis() - l);
-                log.warn("+++++++++++++++++++广场:{},Other数据上传耗时:{}毫秒,查询到对象总数:{},成功推送总数:{}+++++++++++++++++++", projectId, durationSeconds, deviceList.size(),successCounter.sum());
+                log.warn("+++++++++++++++++++广场:{},Other数据上传耗时:{}毫秒,查询到对象总数:{}+++++++++++++++++++", projectId, durationSeconds, deviceList.size());
 
             } catch (Exception e) {
                 log.error("广场:{},Other数据上传异常", projectId, e);
