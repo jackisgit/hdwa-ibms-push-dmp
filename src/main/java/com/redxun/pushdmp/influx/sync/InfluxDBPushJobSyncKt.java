@@ -217,7 +217,7 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
 
             //推送dmp到kafka
             kafkaXinkeCloudProducer.send(cloudTopics, jsonObject);
-            log.warn("[{}] 广场:{},推送DMP数据:{}", logTag, projectId, jsonObject);
+            //log.warn("[{}] 广场:{},推送DMP数据:{}", logTag, projectId, jsonObject);
 
             // 成功推送计数
             if (successCounter != null) {
