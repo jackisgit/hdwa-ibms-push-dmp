@@ -14,6 +14,7 @@ import com.redxun.pushdmp.util.ConvertUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
@@ -191,7 +192,6 @@ public class InfluxDBPushService {
         return increment.toString();
     }
 
-
     /**
      * 获取点位值
      *
@@ -206,8 +206,8 @@ public class InfluxDBPushService {
             return Objects.equals(requiredType, "M") ? "NULL" : "";
         } else {
             if (StringUtils.isNotBlank(dictValue) && !"null".equalsIgnoreCase(dictValue)) {
-                if (value.length() > 2) {
-                    value = value.substring(0, value.length() - 2);
+                if (value.contains(".")) {
+                    value = value.substring(0, value.indexOf("."));
                 }
                 // 特殊点位处理
                 switch (property) {
