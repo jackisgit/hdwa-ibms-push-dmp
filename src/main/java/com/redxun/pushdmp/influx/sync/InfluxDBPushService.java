@@ -206,8 +206,8 @@ public class InfluxDBPushService {
             return Objects.equals(requiredType, "M") ? "NULL" : "";
         } else {
             if (StringUtils.isNotBlank(dictValue) && !"null".equalsIgnoreCase(dictValue)) {
-                if (value.length() > 2) {
-                    value = value.substring(0, value.length() - 2);
+                if (value.contains(".")) {
+                    value = value.substring(0, value.indexOf("."));
                 }
                 // 特殊点位处理
                 switch (property) {
