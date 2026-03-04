@@ -1,0 +1,19 @@
+server:
+  port: 9808
+  max-http-header-size: 20480
+
+
+spring:
+  application:
+    name: hdwa-ibms-push-dmp-redis
+
+
+# 配置 prometheus
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+  metrics:
+  tags:
+    application: ${spring.application.name}
