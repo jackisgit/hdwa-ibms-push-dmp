@@ -135,13 +135,20 @@ public class InfluxDBPushJobSyncKt extends IJobHandler {
                 }));
                 try {
                     // 最多等待时长，防止线程池异常导致永久阻塞
-                    latch.await(1000 * 5, TimeUnit.MILLISECONDS);
+                    boolean completed = latch.await(1000 * 5, TimeUnit.MILLISECONDS);
+                    if (completed) {
+                        log.warn("[Kt] 广场:{},Kt 设备上传完成，总数:{},成功:{},耗时:{}ms",
+                                projectId, deviceListJs.size(), successCounter.sum(), (System.currentTimeMillis() - l));
+                    } else {
+                        log.error("[Kt] 广场:{},Kt 设备上传超时！应处理:{},实际完成:{},剩余:{},耗时:{}ms",
+                                projectId, deviceListJs.size(), successCounter.sum(), latch.getCount(), (System.currentTimeMillis() - l));
+                    }
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
-                    log.error("[Kt] 广场:{},Kt等待设备线程完成被中断", projectId, ie);
+                    log.error("[Kt] 广场:{},Kt 等待设备线程完成被中断，已发送:{},剩余:{}个未处理",
+                            projectId, successCounter.sum(), latch.getCount(), ie);
                 }
-                log.warn("[Kt] 广场:{},Kt数据上传耗时:{},查询到对象总数:{},成功推送总数:{}",
-                        projectId, (System.currentTimeMillis() - l), deviceListJs.size(), successCounter.sum());
+                log.warn("[Kt] 广场:{},Kt 数据上传结束，查询到对象总数:{}", projectId, deviceListJs.size());
             } catch (Exception e) {
                 log.error("[Kt] 广场:{},Kt数据上传异常", projectId, e);
             }

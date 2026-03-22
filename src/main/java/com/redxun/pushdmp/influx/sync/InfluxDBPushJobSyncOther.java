@@ -147,13 +147,20 @@ public class InfluxDBPushJobSyncOther extends IJobHandler {
                 }));
                 try {
                     // 最多等待时长，防止线程池异常导致永久阻塞
-                    latch.await(1000 * 10, TimeUnit.MILLISECONDS);
+                    boolean completed = latch.await(1000 * 10, TimeUnit.MILLISECONDS);
+                    if (completed) {
+                        log.warn("[Other] 广场:{},Other 设备上传完成，总数:{},成功:{},耗时:{}ms",
+                                projectId, deviceList.size(), successCounter.sum(), (System.currentTimeMillis() - l));
+                    } else {
+                        log.error("[Other] 广场:{},Other 设备上传超时！应处理:{},实际完成:{},剩余:{},耗时:{}ms",
+                                projectId, deviceList.size(), successCounter.sum(), latch.getCount(), (System.currentTimeMillis() - l));
+                    }
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
-                    log.error("[Other] 广场:{},Other等待设备线程完成被中断", projectId, ie);
+                    log.error("[Other] 广场:{},Other 等待设备线程完成被中断，已发送:{},剩余:{}个未处理",
+                            projectId, successCounter.sum(), latch.getCount(), ie);
                 }
-                log.warn("[Other] 广场:{},Other数据上传耗时:{},查询到对象总数:{},成功推送总数:{}",
-                        projectId, (System.currentTimeMillis() - l), deviceList.size(), successCounter.sum());
+                log.warn("[Other] 广场:{},Other 数据上传结束，查询到对象总数:{}", projectId, deviceList.size());
             } catch (Exception e) {
                 log.error("[Other] 广场:{},Other数据上传异常", projectId, e);
             }

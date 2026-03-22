@@ -125,13 +125,20 @@ public class InfluxDBPushJobSyncZm extends IJobHandler {
                 }));
                 try {
                     // 最多等待时长，防止线程池异常导致永久阻塞
-                    latch.await(1000 * 5, TimeUnit.MILLISECONDS);
+                    boolean completed = latch.await(1000 * 5, TimeUnit.MILLISECONDS);
+                    if (completed) {
+                        log.warn("[Zm] 广场:{},Zm 设备上传完成，总数:{},成功:{},耗时:{}ms",
+                                projectId, deviceListZm.size(), successCounter.sum(), (System.currentTimeMillis() - l));
+                    } else {
+                        log.error("[Zm] 广场:{},Zm 设备上传超时！应处理:{},实际完成:{},剩余:{},耗时:{}ms",
+                                projectId, deviceListZm.size(), successCounter.sum(), latch.getCount(), (System.currentTimeMillis() - l));
+                    }
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
-                    log.error("[Zm] 广场:{},Zm等待设备线程完成被中断", projectId, ie);
+                    log.error("[Zm] 广场:{},Zm 等待设备线程完成被中断，已发送:{},剩余:{}个未处理",
+                            projectId, successCounter.sum(), latch.getCount(), ie);
                 }
-                log.warn("[Zm] 广场:{},Zm数据上传耗时:{},查询到对象总数:{},成功推送总数:{}",
-                        projectId, (System.currentTimeMillis() - l), deviceListZm.size(), successCounter.sum());
+                log.warn("[Zm] 广场:{},Zm 数据上传结束，查询到对象总数:{}", projectId, deviceListZm.size());
 
             } catch (Exception e) {
                 log.error("[Zm] 广场:{},Zm数据上传异常", projectId, e);
